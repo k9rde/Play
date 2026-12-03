@@ -1,0 +1,6 @@
+{
+  "name": "برا السالفة",
+  "description": "لعبة جماعية ترفيهية مستوحاة من برا السالفة (كلاسيكي، الأجوبة السرية، والرسم) بتصميم Liquid Glass وأداء 120Hz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

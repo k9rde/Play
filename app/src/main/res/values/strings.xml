@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">برا السالفة</string>
+    <string name="app_tagline">لعبة الذكاء والتمويه الجماعية</string>
+    <string name="tab_play">العب</string>
+    <string name="tab_categories">الأقسام</string>
+    <string name="tab_rules">القوانين</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="contact_developer">للتواصل مع المطور</string>
+    <string name="check_updates">التحقق من التحديثات</string>
+    <string name="cancel_download">إلغاء التنزيل</string>
+    <string name="changelog_title">ما تم إضافته أو تحديثه</string>
+</resources>
