@@ -38,27 +38,49 @@ jobs:
 
       - name: Prepare keystore and env
         run: |
-          base64 -d debug.keystore.base64 > debug.keystore
-          cp .env.example .env
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ -f .env.example ]; then
+            cp .env.example .env
+          else
+            touch .env
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Build Android APK
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: Prepare GitHub Pages site
         run: |
           mkdir -p _site/app/src/main/res/drawable
-          cp index.html _site/index.html
-          cp version.json _site/version.json
-          cp README.md _site/README.md
-          cp app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg _site/app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg
+          [ -f index.html ] && cp index.html _site/index.html
+          [ -f version.json ] && cp version.json _site/version.json
+          [ -f README.md ] && cp README.md _site/README.md
+          [ -f app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg ] && cp app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg _site/app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg
           cp app/build/outputs/apk/debug/app-debug.apk _site/barra-alsalfah.apk
-          SIZE_MB=$(awk "BEGIN {printf \"%.1f\", $(stat -c%s _site/barra-alsalfah.apk)/1048576}")
-          sed -i "s/\"sizeMb\": [0-9.]*/\"sizeMb\": $SIZE_MB/" _site/version.json
+          if [ -f _site/version.json ]; then
+            SIZE_MB=$(awk "BEGIN {printf \"%.1f\", $(stat -c%s _site/barra-alsalfah.apk)/1048576}")
+            sed -i "s/\"sizeMb\": [0-9.]*/\"sizeMb\": $SIZE_MB/" _site/version.json
+          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
