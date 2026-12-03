@@ -1,0 +1,67 @@
+name: Build & Deploy APK to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare keystore and env
+        run: |
+          base64 -d debug.keystore.base64 > debug.keystore
+          cp .env.example .env
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Android APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare GitHub Pages site
+        run: |
+          mkdir -p _site/app/src/main/res/drawable
+          cp index.html _site/index.html
+          cp version.json _site/version.json
+          cp README.md _site/README.md
+          cp app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg _site/app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg
+          cp app/build/outputs/apk/debug/app-debug.apk _site/barra-alsalfah.apk
+          SIZE_MB=$(awk "BEGIN {printf \"%.1f\", $(stat -c%s _site/barra-alsalfah.apk)/1048576}")
+          sed -i "s/\"sizeMb\": [0-9.]*/\"sizeMb\": $SIZE_MB/" _site/version.json
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
