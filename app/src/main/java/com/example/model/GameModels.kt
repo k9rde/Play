@@ -144,8 +144,8 @@ data class UpdateUiState(
     val totalSizeMb: Float = 49.1f,
     val downloadedMb: Float = 0f,
     val progress: Float = 0f,
-    val downloadUrl: String = "https://k9rde.github.io/barra-alsalfah/barra-alsalfah.apk",
-    val pageUrl: String = "https://k9rde.github.io/barra-alsalfah/?v=1.0.1",
+    val downloadUrl: String = "https://k9rde.github.io/Play/barra-alsalfah.apk",
+    val pageUrl: String = "https://k9rde.github.io/Play/?v=1.0.1",
     val changelog: List<String> = listOf(
         "تحسين أداء الواجهات الزجاجية لتعمل بسلاسة 120Hz بدون أي تقطيع.",
         "إضافة حزم سوالف جديدة في أقسام الأنمي والقيمرز والأكلات الشعبية.",

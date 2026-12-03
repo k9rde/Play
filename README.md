@@ -5,7 +5,7 @@
     <img src="https://img.shields.io/badge/Version-v1.0.0-38BDF8?style=for-the-badge" alt="Version" />
     <img src="https://img.shields.io/badge/Android-7.0%2B-2DD4BF?style=for-the-badge" alt="Android 7.0+" />
     <img src="https://img.shields.io/badge/Refresh%20Rate-120Hz%20Smooth-A855F7?style=for-the-badge" alt="120Hz Smooth" />
-    <a href="https://k9rde.github.io/barra-alsalfah/?v=1.0.0">
+    <a href="https://k9rde.github.io/Play/?v=1.0.0">
       <img src="https://img.shields.io/badge/Download-APK%20Release-0EA5E9?style=for-the-badge" alt="Download APK" />
     </a>
   </p>
@@ -15,8 +15,8 @@
 
 **برا السالفة** هي لعبة جماعية ترفيهية للجمعات العائلية وطلعات الأصحاب مبنية بتصميم **Liquid Glass** فائق السلاسة (**120Hz**) على نظام أندرويد. مستوحاة من أفضل أنماط ألعاب التمويه والاستنتاج الاجتماعي مع 3 أوضاع لعب متكاملة، أكثر من 10 تصنيفات عربية وعالمية، وإمكانية إنشاء حزم سوالف مخصصة.
 
-- **صفحة التحميل الرسمية:** [https://k9rde.github.io/barra-alsalfah/?v=1.0.0](https://k9rde.github.io/barra-alsalfah/?v=1.0.0)
-- **الرابط المباشر لملف APK:** [https://k9rde.github.io/barra-alsalfah/barra-alsalfah.apk](https://k9rde.github.io/barra-alsalfah/barra-alsalfah.apk)
+- **صفحة التحميل الرسمية:** [https://k9rde.github.io/Play/?v=1.0.0](https://k9rde.github.io/Play/?v=1.0.0)
+- **الرابط المباشر لملف APK:** [https://k9rde.github.io/Play/barra-alsalfah.apk](https://k9rde.github.io/Play/barra-alsalfah.apk)
 
 ---
 

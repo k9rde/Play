@@ -90,7 +90,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var updateJob: Job? = null
 
     companion object {
-        const val REPO_BASE = "https://k9rde.github.io/barra-alsalfah"
+        const val REPO_BASE = "https://k9rde.github.io/Play"
         const val VERSION_JSON_URL = "$REPO_BASE/version.json"
         const val OFFICIAL_DOWNLOAD_PAGE = "$REPO_BASE/?v=${BuildConfig.VERSION_NAME}"
         const val DIRECT_APK_URL = "$REPO_BASE/barra-alsalfah.apk"
