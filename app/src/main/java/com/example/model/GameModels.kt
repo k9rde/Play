@@ -82,9 +82,13 @@ data class SalfahCategory(
     val icon: ImageVector,
     val accentColor: Color,
     val words: List<String>,
+    val wordsEn: List<String> = words,
     val questionStarters: List<String>,
+    val questionStartersEn: List<String> = questionStarters,
     val insiderAnswerPrompt: String,
+    val insiderAnswerPromptEn: String = insiderAnswerPrompt,
     val outsiderAnswerPrompt: String,
+    val outsiderAnswerPromptEn: String = outsiderAnswerPrompt,
     val isCustom: Boolean = false,
 )
 

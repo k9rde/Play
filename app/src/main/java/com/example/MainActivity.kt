@@ -30,12 +30,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
@@ -50,7 +50,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.audio.LocalUiSound
 import com.example.audio.UiSoundEngine
@@ -98,6 +98,7 @@ import com.example.ui.theme.PureWhite
 import com.example.viewmodel.GameViewModel
 import com.example.viewmodel.OnlineViewModel
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val ROUTE_HOME = "home"
@@ -147,13 +148,22 @@ class MainActivity : ComponentActivity() {
             fun triggerGoogleSignIn() {
                 scope.launch {
                     when (val res = repository.signInWithGoogle(this@MainActivity)) {
-                        is AuthResult.Error -> authMessage = res.message
-                        is AuthResult.NoCredentials -> authMessage = if (isEn) {
-                            "No Google account found on this device. Add one in Android Settings and try again."
-                        } else {
-                            "لا يوجد حساب Google مسجل على الجهاز، أضف حساباً ثم حاول مجدداً."
+                        is AuthResult.Error -> {
+                            deepLinkRoomCodeState.value = null
+                            authMessage = res.message
                         }
-                        AuthResult.Cancelled, is AuthResult.Success -> Unit
+                        is AuthResult.NoCredentials -> {
+                            deepLinkRoomCodeState.value = null
+                            authMessage = if (isEn) {
+                                "No Google account found on this device. Add one in Android Settings and try again."
+                            } else {
+                                "لا يوجد حساب Google مسجل على الجهاز، أضف حساباً ثم حاول مجدداً."
+                            }
+                        }
+                        AuthResult.Cancelled -> {
+                            deepLinkRoomCodeState.value = null
+                        }
+                        is AuthResult.Success -> Unit
                     }
                 }
             }
@@ -202,7 +212,8 @@ class MainActivity : ComponentActivity() {
                                 val strokes = (strokesState as? UiState.Success)?.data.orEmpty()
                                 val voiceClips = (voiceClipsState as? UiState.Success)?.data.orEmpty()
 
-                                LaunchedEffect(user.uid) {
+                                LaunchedEffect(user.uid, settings.nickname, settings.soundEffects, settings.languageCode) {
+                                    delay(350L)
                                     onlineVm.syncUserProfile(settings.nickname, settings.soundEffects, settings.languageCode)
                                 }
 
@@ -273,7 +284,7 @@ class MainActivity : ComponentActivity() {
                                                     onlineVm.updateLobbySettings(activeRoom, mode, rounds, cats, multi, tv, chat, mic)
                                                 },
                                                 onStartRound = {
-                                                    onlineVm.startRound(activeRoom, onlinePlayers, categories, 1)
+                                                    onlineVm.startRound(activeRoom, onlinePlayers, categories, 1, isEn = isEn)
                                                 },
                                                 onSendChat = { msg ->
                                                     onlineVm.sendChat(activeRoom.roomCode, settings.nickname, msg)
@@ -302,8 +313,8 @@ class MainActivity : ComponentActivity() {
                                                 onToggleSpeakerMute = voiceEngine::toggleSpeakerMuted,
                                                 onToggleReady = { ready -> onlineVm.markReady(activeRoom.roomCode, ready) },
                                                 onStartPlayingFromRole = { onlineVm.advanceFromRoleReveal(activeRoom, onlinePlayers) },
-                                                onNextClassicTurn = { onlineVm.nextClassicQuestionPair(activeRoom, onlinePlayers, categories) },
-                                                onSubmitAnswer = { ans -> onlineVm.submitSecretAnswer(activeRoom.roomCode, ans) },
+                                                onNextClassicTurn = { onlineVm.nextClassicQuestionPair(activeRoom, onlinePlayers, categories, isEn = isEn) },
+                                                onSubmitAnswer = { ans -> onlineVm.submitSecretAnswer(activeRoom.roomCode, ans, isEn = isEn) },
                                                 onAdvanceToBoardReview = { onlineVm.advanceToBoardReview(activeRoom) },
                                                 onAddStroke = { color, pts -> onlineVm.addStroke(activeRoom, settings.nickname, color, pts) },
                                                 onUndoStroke = { onlineVm.undoMyStroke(activeRoom.roomCode, strokes) },
@@ -312,10 +323,10 @@ class MainActivity : ComponentActivity() {
                                                 onCastVote = { suspect -> onlineVm.castVote(activeRoom.roomCode, suspect) },
                                                 onRevealOutsiders = { onlineVm.revealOutsiders(activeRoom, onlinePlayers) },
                                                 onProceedToGuess = { onlineVm.proceedToOutsiderGuess(activeRoom, onlinePlayers) },
-                                                onSubmitGuess = { guess -> onlineVm.submitOutsiderGuess(activeRoom, onlinePlayers, guess) },
-                                                onFinalizeRound = { guess -> onlineVm.finalizeRound(activeRoom, onlinePlayers, guess) },
+                                                onSubmitGuess = { guess -> onlineVm.submitOutsiderGuess(activeRoom, onlinePlayers, guess, isEn = isEn) },
+                                                onFinalizeRound = { guess -> onlineVm.finalizeRound(activeRoom, onlinePlayers, guess, isEn = isEn) },
                                                 onNextRound = {
-                                                    onlineVm.startRound(activeRoom, onlinePlayers, categories, activeRoom.currentRound + 1)
+                                                    onlineVm.startRound(activeRoom, onlinePlayers, categories, activeRoom.currentRound + 1, isEn = isEn)
                                                 },
                                                 onReturnToLobby = { onlineVm.returnToLobby(activeRoom, onlinePlayers) },
                                                 onSendChat = { msg -> onlineVm.sendChat(activeRoom.roomCode, settings.nickname, msg) },
@@ -528,7 +539,7 @@ private enum class NavTab(
 ) {
     HOME(ROUTE_HOME, "العب", "Play", Icons.Rounded.SportsEsports, Icons.Outlined.SportsEsports),
     CATEGORIES(ROUTE_CATEGORIES, "الأقسام", "Packs", Icons.Rounded.Category, Icons.Outlined.Category),
-    RULES(ROUTE_RULES, "القوانين", "Rules", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    RULES(ROUTE_RULES, "القوانين", "Rules", Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
     SETTINGS(ROUTE_SETTINGS, "الإعدادات", "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings),
 }
 
@@ -552,7 +563,9 @@ private fun MainNavigationShell(
     onStartGame: () -> Unit,
 ) {
     val navController = rememberNavController()
-    var activeTab by rememberSaveable { mutableStateOf(NavTab.HOME) }
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val activeTab = NavTab.entries.firstOrNull { it.route == currentRoute } ?: NavTab.HOME
 
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val players by viewModel.players.collectAsStateWithLifecycle()
@@ -561,7 +574,7 @@ private fun MainNavigationShell(
     val selectedCategoryId by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
 
     fun navigateTo(tab: NavTab) {
-        activeTab = tab
+        if (currentRoute == tab.route) return
         navController.navigate(tab.route) {
             popUpTo(ROUTE_HOME) { saveState = true }
             launchSingleTop = true

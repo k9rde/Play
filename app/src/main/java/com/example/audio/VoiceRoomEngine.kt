@@ -42,6 +42,7 @@ class VoiceRoomEngine(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val playbackQueue = Channel<OnlineVoiceClip>(capacity = 24)
+    private val seenLock = Any()
     private val seenClipIds = LinkedHashSet<String>()
     private val sessionStartMs = System.currentTimeMillis() - 1_500L
 
@@ -116,17 +117,18 @@ class VoiceRoomEngine(
 
     fun enqueueIncomingClips(clips: List<OnlineVoiceClip>) {
         if (_speakerMuted.value) return
-        for (clip in clips) {
-            if (clip.clipId.isBlank()) continue
-            if (seenClipIds.contains(clip.clipId)) continue
-            seenClipIds.add(clip.clipId)
-            if (seenClipIds.size > 120) {
-                val first = seenClipIds.firstOrNull()
-                if (first != null) seenClipIds.remove(first)
+        synchronized(seenLock) {
+            for (clip in clips) {
+                if (clip.clipId.isBlank()) continue
+                if (!seenClipIds.add(clip.clipId)) continue
+                if (seenClipIds.size > 120) {
+                    val first = seenClipIds.firstOrNull()
+                    if (first != null) seenClipIds.remove(first)
+                }
+                if (clip.senderUid == myUid) continue
+                if (clip.createdAtMs in 1L until sessionStartMs) continue
+                playbackQueue.trySend(clip)
             }
-            if (clip.senderUid == myUid) continue
-            if (clip.createdAtMs in 1L until sessionStartMs) continue
-            playbackQueue.trySend(clip)
         }
     }
 
@@ -221,6 +223,7 @@ class VoiceRoomEngine(
         }
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun startPlaybackWorker() {
         playbackJob?.cancel()
         playbackJob = scope.launch {
@@ -261,17 +264,22 @@ class VoiceRoomEngine(
                 }.getOrNull()
 
                 if (track != null) {
-                    runCatching {
+                    try {
                         track.write(pcm, 0, pcm.size)
                         track.play()
                         val waitMs = ((pcm.size * 1000L) / rate).coerceIn(150L, 12_000L)
                         kotlinx.coroutines.delay(waitMs)
-                        track.stop()
-                        track.release()
+                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        // Ignore audio hardware transient failure
+                    } finally {
+                        runCatching { track.stop() }
+                        runCatching { track.release() }
                     }
                 }
 
-                if (playbackQueue.isEmpty) {
+                if (playbackQueue.isEmpty || _speakerMuted.value) {
                     _activeSpeakerUid.value = null
                     _activeSpeakerName.value = null
                 }

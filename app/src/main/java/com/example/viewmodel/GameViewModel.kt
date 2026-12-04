@@ -8,6 +8,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.data.SalfahCatalog
 import com.example.data.SettingsDataStore
+import com.example.data.localizedInsiderPrompt
+import com.example.data.localizedOutsiderPrompt
+import com.example.data.localizedQuestionStarters
+import com.example.data.localizedWords
 import com.example.model.ActiveRoundState
 import com.example.model.AppSettings
 import com.example.model.CustomCategoryData
@@ -21,9 +25,12 @@ import com.example.model.UpdateStatus
 import com.example.model.UpdateUiState
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +50,11 @@ import kotlin.random.Random
 class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dataStore = SettingsDataStore(application)
-    private val httpClient = OkHttpClient.Builder().build()
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
+        .build()
 
     val settings: StateFlow<AppSettings> = dataStore.settingsFlow.stateIn(
         scope = viewModelScope,
@@ -257,8 +268,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         val category = allCategories.value.firstOrNull { it.id == categoryId }
             ?: SalfahCatalog.builtInCategories.first()
-        val secretWord = category.words.random()
         val currentSettings = settings.value
+        val isEn = currentSettings.languageCode == "en"
+        val wordPool = category.localizedWords(isEn).ifEmpty { category.words }
+        val secretWord = wordPool.random()
 
         val isChaosAllOut = currentSettings.chaosMode && Random.nextFloat() < 0.18f
         val desiredOutsiders = when {
@@ -273,7 +286,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             activePlayers.shuffled().take(desiredOutsiders).map { it.id }.toSet()
         }
 
-        val guessOptions = (listOf(secretWord) + category.words.filter { it != secretWord }.shuffled().take(7)).shuffled()
+        val guessOptions = (listOf(secretWord) + wordPool.filter { it != secretWord }.shuffled().take(7)).shuffled()
+        val questionPool = category.localizedQuestionStarters(isEn).ifEmpty { category.questionStarters }
 
         _activeRound.value = ActiveRoundState(
             mode = mode,
@@ -286,10 +300,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             isRolePeeked = false,
             currentAskerIndex = 0,
             currentTargetIndex = 1 % activePlayers.size,
-            suggestedQuestion = category.questionStarters.random(),
+            suggestedQuestion = questionPool.random(),
             timerRemainingSec = if (mode == GameMode.DRAWING) currentSettings.drawingTurnSeconds else currentSettings.discussionSeconds,
-            insiderPromptText = category.insiderAnswerPrompt,
-            outsiderPromptText = category.outsiderAnswerPrompt,
+            insiderPromptText = category.localizedInsiderPrompt(isEn),
+            outsiderPromptText = category.localizedOutsiderPrompt(isEn),
             guessOptions = guessOptions,
         )
     }
@@ -363,18 +377,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val nextAsker = (round.currentAskerIndex + 1) % count
         var nextTarget = (nextAsker + 1 + Random.nextInt(count - 1)) % count
         if (nextTarget == nextAsker) nextTarget = (nextAsker + 1) % count
+        val isEn = settings.value.languageCode == "en"
+        val starters = round.category.localizedQuestionStarters(isEn).ifEmpty { round.category.questionStarters }
         _activeRound.value = round.copy(
             currentAskerIndex = nextAsker,
             currentTargetIndex = nextTarget,
-            suggestedQuestion = round.category.questionStarters.random(),
+            suggestedQuestion = starters.random(),
         )
     }
 
     fun refreshSuggestedQuestion() {
         val round = _activeRound.value ?: return
-        val other = round.category.questionStarters.filter { it != round.suggestedQuestion }
+        val isEn = settings.value.languageCode == "en"
+        val starters = round.category.localizedQuestionStarters(isEn).ifEmpty { round.category.questionStarters }
+        val other = starters.filter { it != round.suggestedQuestion }
         _activeRound.value = round.copy(
-            suggestedQuestion = (other.ifEmpty { round.category.questionStarters }).random()
+            suggestedQuestion = (other.ifEmpty { starters }).random()
         )
     }
 
@@ -383,7 +401,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val round = _activeRound.value ?: return
         val activePlayers = players.value
         val currentPlayer = activePlayers.getOrNull(round.currentAnswerPlayerIndex) ?: return
-        val clean = answerText.trim().ifEmpty { "ما أدري والله!" }
+        val isEn = settings.value.languageCode == "en"
+        val clean = answerText.trim().ifEmpty { if (isEn) "No idea!" else "ما أدري والله!" }
         val updatedAnswers = round.playerAnswers + (currentPlayer.id to clean)
         if (round.currentAnswerPlayerIndex + 1 < activePlayers.size) {
             _activeRound.value = round.copy(
@@ -496,6 +515,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val activePlayers = players.value
         val caughtAnyOutsider = round.mostVotedSuspectIds.any { it in round.outsiderIds }
         val guessedCorrectly = outsiderGuess == round.secretWord
+        val isEn = settings.value.languageCode == "en"
 
         val deltas = activePlayers.map { player ->
             val isOutsider = player.id in round.outsiderIds
@@ -504,26 +524,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             if (round.isChaosAllOut) {
                 pts += 50
-                reasons += "جولة فوضى! الكل كان برا السالفة (+50)"
+                reasons += if (isEn) "Chaos round! Everyone was an outsider (+50)" else "جولة فوضى! الكل كان برا السالفة (+50)"
             } else if (isOutsider) {
                 if (!caughtAnyOutsider) {
                     pts += 100
-                    reasons += "تمويه ناجح! ما كشفوك (+100)"
+                    reasons += if (isEn) "Successful bluff! Escaped the vote (+100)" else "تمويه ناجح! ما كشفوك (+100)"
                 }
                 if (guessedCorrectly) {
                     pts += 100
-                    reasons += "لقطت السالفة صح! (+100)"
+                    reasons += if (isEn) "Guessed the secret word! (+100)" else "لقطت السالفة صح! (+100)"
                 }
                 if (pts == 0) {
-                    reasons += "انكشفت وما لقطت السالفة"
+                    reasons += if (isEn) "Caught & missed the word" else "انكشفت وما لقطت السالفة"
                 }
             } else {
                 val votedForOutsider = round.votes[player.id] in round.outsiderIds
                 if (votedForOutsider) {
                     pts += 100
-                    reasons += "تصويت صائب (+100)"
+                    reasons += if (isEn) "Spot-on vote (+100)" else "تصويت صائب (+100)"
                 } else {
-                    reasons += "تصويتك ما صاد المخادع"
+                    reasons += if (isEn) "Missed the outsider" else "تصويتك ما صاد المخادع"
                 }
             }
 
@@ -556,7 +576,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- In-App Live Update Engine (GitHub Pages version.json + Real APK Stream) ---
     private suspend fun checkUpdatesSilentlyOnLaunch() {
-        val remoteMeta = fetchRemoteVersionMetadata() ?: return
+        val remoteMeta = fetchRemoteVersionMetadata() ?: run {
+            delay(1500L)
+            fetchRemoteVersionMetadata()
+        } ?: return
         if (isNewerRelease(remoteMeta)) {
             _updateState.update {
                 it.copy(
@@ -589,12 +612,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         updateJob = viewModelScope.launch {
+            val isEn = settings.value.languageCode == "en"
             val remoteMeta = fetchRemoteVersionMetadata()
             if (remoteMeta == null) {
                 _updateState.update {
                     it.copy(
                         status = UpdateStatus.ERROR,
-                        errorMessage = "تعذر الاتصال بخادم التحديثات. تأكد من اتصالك بالإنترنت أو افتح صفحة التحميل.",
+                        errorMessage = if (isEn) {
+                            "Could not reach the update server. Check your internet connection and retry."
+                        } else {
+                            "تعذر الاتصال بخادم التحديثات. تأكد من اتصالك بالإنترنت ثم أعد المحاولة."
+                        },
                         pageUrl = OFFICIAL_DOWNLOAD_PAGE,
                     )
                 }
@@ -655,10 +683,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             } else {
+                val isEn = settings.value.languageCode == "en"
                 _updateState.update {
                     it.copy(
                         status = UpdateStatus.ERROR,
-                        errorMessage = "تعذر تنزيل ملف التحديث من الخادم الآن. يمكنك المحاولة مرة أخرى أو التحميل من الصفحة الرسمية.",
+                        errorMessage = if (isEn) {
+                            "Failed to download update package. Please check your internet connection and try again."
+                        } else {
+                            "تعذر تنزيل ملف التحديث من الخادم الآن. تأكد من اتصال الإنترنت وحاول مرة أخرى."
+                        },
                     )
                 }
             }
@@ -768,9 +801,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun tryRealDownload(url: String, fallbackSizeMb: Float): File? = withContext(Dispatchers.IO) {
+        val partFile = File(getApplication<Application>().cacheDir, "barra-alsalfah-update.apk.part")
+        val finalFile = File(getApplication<Application>().cacheDir, "barra-alsalfah-update.apk")
         try {
+            val sep = if (url.contains("?")) "&" else "?"
             val req = Request.Builder()
-                .url(url)
+                .url("$url${sep}t=${System.currentTimeMillis()}")
                 .cacheControl(CacheControl.FORCE_NETWORK)
                 .build()
             httpClient.newCall(req).execute().use { resp ->
@@ -778,32 +814,43 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val body = resp.body ?: return@withContext null
                 val contentLength = body.contentLength()
                 val totalBytes = if (contentLength > 0) contentLength else (fallbackSizeMb * 1024 * 1024).toLong()
-                val outFile = File(getApplication<Application>().cacheDir, "barra-alsalfah-update.apk")
 
+                partFile.delete()
                 body.byteStream().use { input ->
-                    outFile.outputStream().use { output ->
-                        val buffer = ByteArray(8192)
+                    partFile.outputStream().use { output ->
+                        val buffer = ByteArray(16 * 1024)
                         var bytesRead = 0L
+                        var lastEmitMs = 0L
                         var read: Int
                         while (input.read(buffer).also { read = it } != -1) {
+                            coroutineContext.ensureActive()
                             output.write(buffer, 0, read)
                             bytesRead += read
-                            val p = (bytesRead.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                            val mb = ((bytesRead / (1024f * 1024f)) * 10f).toInt() / 10f
-                            val totalMb = ((totalBytes / (1024f * 1024f)) * 10f).toInt() / 10f
-                            _updateState.update {
-                                it.copy(
-                                    progress = p,
-                                    downloadedMb = mb,
-                                    totalSizeMb = if (totalMb > 0f) totalMb else it.totalSizeMb,
-                                )
+                            val nowMs = System.currentTimeMillis()
+                            if (nowMs - lastEmitMs >= 75L || bytesRead >= totalBytes) {
+                                lastEmitMs = nowMs
+                                val p = (bytesRead.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                val mb = ((bytesRead / (1024f * 1024f)) * 10f).toInt() / 10f
+                                val totalMb = ((totalBytes / (1024f * 1024f)) * 10f).toInt() / 10f
+                                _updateState.update {
+                                    it.copy(
+                                        progress = p,
+                                        downloadedMb = mb,
+                                        totalSizeMb = if (totalMb > 0f) totalMb else it.totalSizeMb,
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                outFile
+                if (finalFile.exists()) finalFile.delete()
+                if (partFile.renameTo(finalFile)) finalFile else partFile
             }
+        } catch (e: CancellationException) {
+            runCatching { partFile.delete() }
+            throw e
         } catch (_: Exception) {
+            runCatching { partFile.delete() }
             null
         }
     }

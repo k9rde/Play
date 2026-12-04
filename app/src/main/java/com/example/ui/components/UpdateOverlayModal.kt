@@ -1,7 +1,13 @@
 package com.example.ui.components
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -45,7 +51,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +99,54 @@ fun UpdateOverlayModal(
     val context = LocalContext.current
     val glass = LocalGlassConfig.current
     val uiSound = LocalUiSound.current
+    var needsInstallPermission by remember { mutableStateOf(false) }
+    var autoTriggeredPath by remember { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = visible) {
+        if (state.status != UpdateStatus.DOWNLOADING) {
+            onDismiss()
+        }
+    }
+
+    fun canInstallPackages(ctx: Context): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ctx.packageManager.canRequestPackageInstalls()
+    }
+
+    fun launchInstallerOrRequestPermission() {
+        if (!canInstallPackages(context)) {
+            needsInstallPermission = true
+            return
+        }
+        needsInstallPermission = false
+        val installIntent = onInstallOrOpen() ?: return
+        runCatching { context.startActivity(installIntent) }
+    }
+
+    val unknownSourcesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (canInstallPackages(context)) {
+            needsInstallPermission = false
+            onInstallOrOpen()?.let { intent ->
+                runCatching { context.startActivity(intent) }
+            }
+        }
+    }
+
+    LaunchedEffect(state.status, state.downloadedApkPath) {
+        if (state.status == UpdateStatus.READY_TO_INSTALL &&
+            state.downloadedApkPath != null &&
+            autoTriggeredPath != state.downloadedApkPath
+        ) {
+            autoTriggeredPath = state.downloadedApkPath
+            launchInstallerOrRequestPermission()
+        } else if (state.status != UpdateStatus.READY_TO_INSTALL) {
+            needsInstallPermission = false
+            if (state.status == UpdateStatus.HIDDEN || state.status == UpdateStatus.DOWNLOADING) {
+                autoTriggeredPath = null
+            }
+        }
+    }
 
     val animatedProgress by animateFloatAsState(
         targetValue = state.progress,
@@ -161,9 +219,9 @@ fun UpdateOverlayModal(
                         Column(modifier = Modifier.weight(1f)) {
                             val statusText = when (state.status) {
                                 UpdateStatus.CHECKING -> if (isEn) "Checking for updates..." else "جاري التحقق من التحديثات..."
-                                UpdateStatus.AVAILABLE -> if (isEn) "New update ready!" else "تحديث جديد جاهز للتنزيل!"
+                                UpdateStatus.AVAILABLE -> if (isEn) "New update available!" else "يتوفر تحديث جديد للتطبيق!"
                                 UpdateStatus.DOWNLOADING -> if (isEn) "Downloading update..." else "جاري تنزيل التحديث..."
-                                UpdateStatus.READY_TO_INSTALL -> if (isEn) "Update downloaded!" else "اكتمل تنزيل التحديث!"
+                                UpdateStatus.READY_TO_INSTALL -> if (isEn) "Download complete — Installing..." else "اكتمل التنزيل — جاري التثبيت!"
                                 UpdateStatus.UP_TO_DATE -> if (isEn) "App is up to date" else "تطبيقك على أحدث إصدار"
                                 UpdateStatus.ERROR -> if (isEn) "Update failed" else "تعذر إتمام التحديث"
                                 UpdateStatus.HIDDEN -> ""
@@ -315,12 +373,17 @@ fun UpdateOverlayModal(
                 when (state.status) {
                     UpdateStatus.AVAILABLE -> {
                         LiquidGlassPrimaryButton(
-                            text = if (isEn) "Download Update (${state.totalSizeMb} MB)" else "بدء تنزيل التحديث (${state.totalSizeMb} MB)",
+                            text = if (isEn) "Download & Install (${state.totalSizeMb} MB)" else "تنزيل وتثبيت التحديث (${state.totalSizeMb} MB)",
                             icon = Icons.Rounded.CloudDownload,
                             onClick = onStartDownload,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("start_update_download_button"),
+                        )
+                        LiquidGlassSecondaryButton(
+                            text = if (isEn) "Later" else "لاحقاً",
+                            onClick = onDismiss,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
@@ -337,25 +400,42 @@ fun UpdateOverlayModal(
                     }
 
                     UpdateStatus.READY_TO_INSTALL -> {
-                        LiquidGlassPrimaryButton(
-                            text = if (isEn) "Install Update Now" else "تثبيت التحديث الآن",
-                            icon = Icons.Rounded.InstallMobile,
-                            onClick = {
-                                val installIntent = onInstallOrOpen()
-                                if (installIntent != null) {
-                                    runCatching { context.startActivity(installIntent) }
-                                } else {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(state.pageUrl))
-                                        )
-                                    }
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("install_update_button"),
-                        )
+                        if (needsInstallPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            LiquidGlassCard(accentColor = ElectricCyan, contentPadding = PaddingValues(12.dp)) {
+                                Text(
+                                    text = if (isEn) {
+                                        "Allow app installs from this source to complete the update automatically."
+                                    } else {
+                                        "اسمح بتثبيت التطبيقات من هذا المصدر لإكمال تثبيت التحديث مباشرة."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SoftIce,
+                                )
+                            }
+                            LiquidGlassPrimaryButton(
+                                text = if (isEn) "Allow & Install Update" else "السماح وتثبيت التحديث",
+                                icon = Icons.Rounded.InstallMobile,
+                                onClick = {
+                                    val settingsIntent = Intent(
+                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:${context.packageName}"),
+                                    )
+                                    unknownSourcesLauncher.launch(settingsIntent)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("grant_install_permission_button"),
+                            )
+                        } else {
+                            LiquidGlassPrimaryButton(
+                                text = if (isEn) "Install Update Now" else "تثبيت التحديث الآن",
+                                icon = Icons.Rounded.InstallMobile,
+                                onClick = { launchInstallerOrRequestPermission() },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("install_update_button"),
+                            )
+                        }
                     }
 
                     UpdateStatus.ERROR -> {
@@ -366,14 +446,8 @@ fun UpdateOverlayModal(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         LiquidGlassSecondaryButton(
-                            text = if (isEn) "Open Official Download Page" else "فتح صفحة التحميل الرسمية",
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(state.pageUrl))
-                                    )
-                                }
-                            },
+                            text = if (isEn) "Close" else "إغلاق",
+                            onClick = onDismiss,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

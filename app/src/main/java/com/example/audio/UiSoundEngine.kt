@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -43,7 +44,7 @@ class UiSoundEngine(context: Context) : UiSoundPlayer {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val readyIds = Collections.synchronizedSet(HashSet<Int>())
-    private val soundIds = HashMap<UiSoundType, Int>()
+    private val soundIds = ConcurrentHashMap<UiSoundType, Int>()
 
     private val soundPool: SoundPool? = runCatching {
         SoundPool.Builder()

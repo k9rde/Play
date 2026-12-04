@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -45,10 +44,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,7 +89,6 @@ import com.example.ui.theme.RoseImposter
 import com.example.ui.theme.SoftIce
 import com.example.ui.theme.VioletAura
 import com.example.ui.theme.WhatsAppGreen
-import com.example.viewmodel.GameViewModel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -114,6 +114,14 @@ fun SettingsScreen(
     val context = LocalContext.current
     val isEn = settings.languageCode == "en"
     var showResetDialog by remember { mutableStateOf(false) }
+    var scoresResetFeedback by remember { mutableStateOf(false) }
+
+    LaunchedEffect(scoresResetFeedback) {
+        if (scoresResetFeedback) {
+            delay(2000L)
+            scoresResetFeedback = false
+        }
+    }
 
     if (showResetDialog) {
         AlertDialog(
@@ -203,29 +211,12 @@ fun SettingsScreen(
                     )
 
                     Spacer(Modifier.height(6.dp))
-                    Row(
+                    LiquidGlassSecondaryButton(
+                        text = if (isEn) "Free VIP Gift ✨" else "مزايا VIP مجاناً ✨",
+                        tint = AmberGold,
+                        onClick = onOpenVipPerks,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        LiquidGlassSecondaryButton(
-                            text = if (isEn) "Download Page" else "صفحة التحميل الرسمية",
-                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(GameViewModel.OFFICIAL_DOWNLOAD_PAGE))
-                                    )
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        LiquidGlassSecondaryButton(
-                            text = if (isEn) "Free VIP Gift ✨" else "مزايا VIP مجاناً ✨",
-                            tint = AmberGold,
-                            onClick = onOpenVipPerks,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    )
                 }
             }
 
@@ -423,10 +414,17 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         LiquidGlassSecondaryButton(
-                            text = if (isEn) "Reset Scores" else "تصفير النقاط",
+                            text = if (scoresResetFeedback) {
+                                if (isEn) "Scores Reset ✓" else "تم التصفير ✓"
+                            } else {
+                                if (isEn) "Reset Scores" else "تصفير النقاط"
+                            },
                             icon = Icons.Rounded.Refresh,
-                            tint = AmberGold,
-                            onClick = onResetScores,
+                            tint = if (scoresResetFeedback) NeonTeal else AmberGold,
+                            onClick = {
+                                onResetScores()
+                                scoresResetFeedback = true
+                            },
                             modifier = Modifier.weight(1f),
                         )
                         LiquidGlassSecondaryButton(
@@ -572,6 +570,7 @@ fun ContactDeveloperCard() {
                                 runCatching {
                                     context.startActivity(
                                         Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000"))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     )
                                 }
                             }
@@ -607,6 +606,7 @@ fun ContactDeveloperCard() {
                                 runCatching {
                                     context.startActivity(
                                         Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/0nusn"))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     )
                                 }
                             }

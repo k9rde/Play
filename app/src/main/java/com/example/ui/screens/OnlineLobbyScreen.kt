@@ -29,8 +29,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -61,6 +64,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,9 +77,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.example.audio.LocalUiSound
 import com.example.audio.UiSoundType
 import com.example.data.localizedTitle
@@ -150,6 +156,13 @@ fun OnlineLobbyScreen(
     var infoPopupText by remember { mutableStateOf<Pair<String, String>?>(null) }
     var copiedNotice by remember { mutableStateOf(false) }
     val uiSound = LocalUiSound.current
+
+    LaunchedEffect(copiedNotice) {
+        if (copiedNotice) {
+            delay(2500L)
+            copiedNotice = false
+        }
+    }
 
     BackHandler { onLeaveRoom() }
 
@@ -369,6 +382,17 @@ fun OnlineLobbyScreen(
                                 .padding(top = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
+                            if (!isHost) {
+                                Text(
+                                    text = if (isEn) {
+                                        "View only — the room host controls these settings"
+                                    } else {
+                                        "للمشاهدة فقط — يتحكم بإعدادات الغرفة المضيف"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MutedSlate,
+                                )
+                            }
                             // TV Display Toggle
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -534,7 +558,7 @@ fun OnlineLobbyScreen(
                                     categories.forEach { cat ->
                                         val isPicked = cat.id in room.selectedCategoryIds
                                         LiquidGlassChip(
-                                            text = "📦 ${cat.localizedTitle(isEn)}",
+                                            text = cat.localizedTitle(isEn),
                                             selected = isPicked,
                                             color = if (isPicked) AmberGold else cat.accentColor,
                                             onClick = if (isHost) {
@@ -857,6 +881,7 @@ fun InviteFriendsQrModal(
     onShareLink: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    BackHandler { onDismiss() }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -935,6 +960,24 @@ fun RoomChatOverlay(
 ) {
     var draft by remember { mutableStateOf("") }
     val uiSound = LocalUiSound.current
+    val listState = rememberLazyListState()
+
+    BackHandler { onDismiss() }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
+    fun submitChat() {
+        if (draft.isNotBlank()) {
+            uiSound.play(UiSoundType.PRIMARY)
+            onSend(draft)
+            draft = ""
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -969,6 +1012,7 @@ fun RoomChatOverlay(
                 }
             }
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .height(260.dp)
@@ -1008,6 +1052,8 @@ fun RoomChatOverlay(
                     onValueChange = { if (it.length <= 240) draft = it },
                     placeholder = { Text(if (isEn) "Type a message..." else "اكتب رسالة...", color = MutedSlate) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submitChat() }),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ElectricCyan,
@@ -1018,13 +1064,7 @@ fun RoomChatOverlay(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(
-                    onClick = {
-                        if (draft.isNotBlank()) {
-                            uiSound.play(UiSoundType.PRIMARY)
-                            onSend(draft)
-                            draft = ""
-                        }
-                    },
+                    onClick = { submitChat() },
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)

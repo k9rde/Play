@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +67,7 @@ fun FreeVipPerksModal(
 ) {
     val glass = LocalGlassConfig.current
     val uiSound = LocalUiSound.current
+    BackHandler { onDismiss() }
     val perks = if (isEn) {
         listOf(
             "New Game Modes: Answers & Drawing",

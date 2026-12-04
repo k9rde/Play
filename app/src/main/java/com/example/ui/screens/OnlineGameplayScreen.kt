@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +57,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +68,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.audio.LocalUiSound
@@ -399,7 +403,7 @@ private fun OnlineRoleReveal(
                 .height(260.dp),
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (!peeked || secret == null) {
+                if (!peeked) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.Visibility, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(44.dp))
                         Spacer(Modifier.height(10.dp))
@@ -407,6 +411,16 @@ private fun OnlineRoleReveal(
                             text = if (isEn) "Tap to show or hide your role" else "اضغط لإظهار أو إخفاء دورك",
                             style = MaterialTheme.typography.titleLarge,
                             color = PureWhite,
+                        )
+                    }
+                } else if (secret == null || secret.roundNumber != room.currentRound) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = ElectricCyan, modifier = Modifier.size(36.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = if (isEn) "Preparing your secret card..." else "جاري تجهيز بطاقتك السرية...",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = SoftIce,
                         )
                     }
                 } else if (secret.isOutsider) {
@@ -580,6 +594,10 @@ private fun OnlineAnswersInputPhase(
                 onValueChange = { if (it.length <= 100) answerDraft = it },
                 placeholder = { Text(if (isEn) "Type your answer..." else "اكتب إجابتك هنا...", color = MutedSlate) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (answerDraft.isNotBlank()) onSubmitAnswer(answerDraft) }
+                ),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = ElectricCyan,
@@ -608,6 +626,12 @@ private fun OnlineAnswersInputPhase(
                 text = if (isEn) "Reveal Answers Board ($submittedCount/${players.size})" else "عرض لوحة الأجوبة للجميع ($submittedCount/${players.size})",
                 onClick = onShowBoard,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Text(
+                text = if (isEn) "Waiting for host to reveal everyone's answers..." else "بانتظار المضيف لعرض لوحة الأجوبة...",
+                color = MutedSlate,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
     }
@@ -666,14 +690,16 @@ private fun OnlineDrawingPhase(
             contentPadding = PaddingValues(4.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            BoxWithConstraints(
+            val latestOnAddStroke by rememberUpdatedState(onAddStroke)
+            val roundStrokes = remember(strokes, room.currentRound) {
+                strokes.filter { it.roundNumber == room.currentRound }
+            }
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(20.dp))
                     .background(DeepNavy.copy(alpha = 0.78f))
             ) {
-                val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-                val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
@@ -682,16 +708,20 @@ private fun OnlineDrawingPhase(
                                 Modifier.pointerInput(myUid, selectedColor) {
                                     detectDragGestures(
                                         onDragStart = { off ->
+                                            val w = size.width.toFloat().coerceAtLeast(1f)
+                                            val h = size.height.toFloat().coerceAtLeast(1f)
                                             currentPoints.clear()
                                             currentPoints.add((off.x / w).coerceIn(0f, 1f) to (off.y / h).coerceIn(0f, 1f))
                                         },
                                         onDrag = { change, _ ->
                                             change.consume()
+                                            val w = size.width.toFloat().coerceAtLeast(1f)
+                                            val h = size.height.toFloat().coerceAtLeast(1f)
                                             currentPoints.add((change.position.x / w).coerceIn(0f, 1f) to (change.position.y / h).coerceIn(0f, 1f))
                                         },
                                         onDragEnd = {
                                             if (currentPoints.size >= 2) {
-                                                onAddStroke(selectedColor, currentPoints.toList())
+                                                latestOnAddStroke(selectedColor, currentPoints.toList())
                                             }
                                             currentPoints.clear()
                                         },
@@ -701,7 +731,7 @@ private fun OnlineDrawingPhase(
                             } else Modifier
                         )
                 ) {
-                    strokes.forEach { st ->
+                    roundStrokes.forEach { st ->
                         if (st.points.size >= 2) {
                             val path = Path().apply {
                                 val first = st.points.first()
@@ -751,6 +781,12 @@ private fun OnlineDrawingPhase(
                 onClick = onNextTurn,
                 modifier = Modifier.fillMaxWidth(),
             )
+        } else {
+            Text(
+                text = if (isEn) "Waiting for host to switch drawing turn..." else "بانتظار المضيف لنقل دور الرسم...",
+                color = MutedSlate,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }
@@ -775,9 +811,12 @@ private fun OnlineBoardReviewPhase(
             color = PureWhite,
         )
         if (room.mode == GameMode.DRAWING) {
+            val roundStrokes = remember(strokes, room.currentRound) {
+                strokes.filter { it.roundNumber == room.currentRound }
+            }
             LiquidGlassCard(elevated = true, accentColor = NeonTeal, contentPadding = PaddingValues(6.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
                 Canvas(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(DeepNavy.copy(alpha = 0.8f))) {
-                    strokes.forEach { st ->
+                    roundStrokes.forEach { st ->
                         if (st.points.size >= 2) {
                             val path = Path().apply {
                                 moveTo(st.points[0].first * size.width, st.points[0].second * size.height)
@@ -808,6 +847,12 @@ private fun OnlineBoardReviewPhase(
                 icon = Icons.Rounded.HowToVote,
                 onClick = onGoToVoting,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Text(
+                text = if (isEn) "Waiting for host to open voting..." else "بانتظار المضيف لفتح التصويت...",
+                color = MutedSlate,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
     }
@@ -863,6 +908,12 @@ private fun OnlineVotingPhase(
                 onClick = onRevealOutsiders,
                 modifier = Modifier.fillMaxWidth(),
             )
+        } else {
+            Text(
+                text = if (isEn) "Waiting for host to reveal outsiders..." else "بانتظار المضيف لكشف النتيجة...",
+                color = MutedSlate,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }
@@ -903,7 +954,13 @@ private fun OnlineRevealPhase(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            Spacer(Modifier.height(20.dp))
+            Text(
+                text = if (isEn) "Waiting for host to continue..." else "بانتظار المضيف للمتابعة...",
+                color = MutedSlate,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 12.dp),
+            )
         }
     }
 }
@@ -1024,6 +1081,16 @@ private fun OnlineSummaryPhase(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        } else {
+            Text(
+                text = if (room.status == RoomStatus.MATCH_OVER) {
+                    if (isEn) "Waiting for host to return to lobby..." else "بانتظار المضيف للعودة للّوبي..."
+                } else {
+                    if (isEn) "Waiting for host to start the next round..." else "بانتظار المضيف لبدء الجولة التالية..."
+                },
+                color = MutedSlate,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }

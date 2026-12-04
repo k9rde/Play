@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,6 +87,7 @@ import com.example.ui.components.LiquidGlassChip
 import com.example.ui.components.LiquidGlassPrimaryButton
 import com.example.ui.components.LiquidGlassSecondaryButton
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.extractRoomCodeFromLinkOrQr
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.ElectricCyan
@@ -166,6 +168,15 @@ fun HomeScreen(
     }
 
     if (showJoinDialog) {
+        val cleanJoinCode = joinCodeInput.trim().uppercase()
+        val canSubmitJoin = cleanJoinCode.length == 4 && cleanJoinCode.all { it.isLetterOrDigit() }
+        fun submitJoin() {
+            if (canSubmitJoin) {
+                showJoinDialog = false
+                onJoinOnlineRoom(cleanJoinCode)
+                joinCodeInput = ""
+            }
+        }
         AlertDialog(
             onDismissRequest = { showJoinDialog = false },
             containerColor = MidnightOcean,
@@ -173,18 +184,26 @@ fun HomeScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = if (isEn) "Enter the 4-character room code:" else "اكتب رمز الغرفة المكون من 4 حروف أو أرقام:",
+                        text = if (isEn) "Enter the 4-character room code or paste invite link:" else "اكتب رمز الغرفة (4 حروف أو أرقام) أو الصق رابط الدعوة:",
                         color = SoftIce,
                     )
                     OutlinedTextField(
                         value = joinCodeInput,
-                        onValueChange = { if (it.length <= 4) joinCodeInput = it.uppercase() },
+                        onValueChange = { raw ->
+                            val extracted = extractRoomCodeFromLinkOrQr(raw)
+                            joinCodeInput = when {
+                                extracted != null -> extracted
+                                raw.length <= 4 -> raw.uppercase()
+                                else -> raw.trim().take(4).uppercase()
+                            }
+                        },
                         placeholder = { Text("2YG6", color = MutedSlate) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Characters,
                             imeAction = ImeAction.Done,
                         ),
+                        keyboardActions = KeyboardActions(onDone = { submitJoin() }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ElectricCyan,
                             unfocusedBorderColor = PureWhite.copy(alpha = 0.25f),
@@ -209,15 +228,13 @@ fun HomeScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        if (joinCodeInput.trim().length == 4) {
-                            showJoinDialog = false
-                            onJoinOnlineRoom(joinCodeInput.trim())
-                            joinCodeInput = ""
-                        }
-                    },
+                    enabled = canSubmitJoin,
+                    onClick = { submitJoin() },
                 ) {
-                    Text(if (isEn) "Join" else "دخول", color = AmberGold)
+                    Text(
+                        text = if (isEn) "Join" else "دخول",
+                        color = if (canSubmitJoin) AmberGold else MutedSlate,
+                    )
                 }
             },
             dismissButton = {
@@ -503,6 +520,26 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .testTag("scan_qr_button"),
                         )
+                        if (onlineBusy) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                CircularProgressIndicator(
+                                    color = ElectricCyan,
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (isEn) "Connecting to room..." else "جاري الاتصال بالغرفة...",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = ElectricCyan,
+                                )
+                            }
+                        }
                     }
 
                     Spacer(Modifier.height(14.dp))
@@ -650,17 +687,22 @@ fun HomeScreen(
                                 .testTag("player_name_input"),
                         )
 
+                        val canAddPlayer = newPlayerName.isNotBlank() && players.size < 20
                         Box(
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Brush.linearGradient(listOf(ElectricCyan, SkyGlow)))
-                                .clickable {
-                                    uiSound.play(UiSoundType.PRIMARY)
-                                    if (newPlayerName.isNotBlank()) {
-                                        onAddPlayer(newPlayerName)
-                                        newPlayerName = ""
+                                .background(
+                                    if (canAddPlayer) {
+                                        Brush.linearGradient(listOf(ElectricCyan, SkyGlow))
+                                    } else {
+                                        Brush.linearGradient(listOf(PureWhite.copy(alpha = 0.14f), PureWhite.copy(alpha = 0.08f)))
                                     }
+                                )
+                                .clickable(enabled = canAddPlayer) {
+                                    uiSound.play(UiSoundType.PRIMARY)
+                                    onAddPlayer(newPlayerName)
+                                    newPlayerName = ""
                                 }
                                 .testTag("add_player_button"),
                             contentAlignment = Alignment.Center,
@@ -668,7 +710,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = if (isEn) "Add player" else "إضافة لاعب",
-                                tint = DeepNavy,
+                                tint = if (canAddPlayer) DeepNavy else MutedSlate,
                                 modifier = Modifier.size(26.dp),
                             )
                         }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -34,8 +33,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -66,6 +67,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +82,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.audio.LocalUiSound
@@ -577,13 +580,13 @@ private fun ClassicDiscussionPhase(
                         )
                     }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         tint = PureWhite,
                         modifier = Modifier.size(28.dp),
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (isEn) "Target" else "المسؤول", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
+                        Text(if (isEn) "Target" else "المُجيب", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = target?.name ?: "-",
@@ -655,8 +658,8 @@ private fun AnswersInputPhase(
 ) {
     val player = players.getOrNull(round.currentAnswerPlayerIndex) ?: return
     val isOutsider = player.id in round.outsiderIds
-    var answerText by remember(player.id) { mutableStateOf("") }
-    var showPrompt by remember(player.id) { mutableStateOf(false) }
+    var answerText by remember(player.id, round.currentAnswerPlayerIndex) { mutableStateOf("") }
+    var showPrompt by remember(player.id, round.currentAnswerPlayerIndex) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -730,6 +733,12 @@ private fun AnswersInputPhase(
                     onValueChange = { if (it.length <= 60) answerText = it },
                     placeholder = { Text(if (isEn) "Type your answer..." else "اكتب إجابتك هنا...", color = MutedSlate) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (answerText.isNotBlank()) onSubmitAnswer(answerText)
+                        }
+                    ),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = VioletAura,
@@ -890,27 +899,31 @@ private fun DrawingTurnPhase(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            BoxWithConstraints(
+            val latestIsTimerRunning by rememberUpdatedState(round.isTimerRunning)
+            val latestOnStartTurn by rememberUpdatedState(onStartTurn)
+            val latestOnAddStroke by rememberUpdatedState(onAddStroke)
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(20.dp))
                     .background(DeepNavy.copy(alpha = 0.72f))
             ) {
-                val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-                val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(drawer.id, selectedColor) {
                             detectDragGestures(
                                 onDragStart = { offset ->
-                                    if (!round.isTimerRunning) onStartTurn()
+                                    val w = size.width.toFloat().coerceAtLeast(1f)
+                                    val h = size.height.toFloat().coerceAtLeast(1f)
+                                    if (!latestIsTimerRunning) latestOnStartTurn()
                                     currentPoints.clear()
                                     currentPoints.add((offset.x / w).coerceIn(0f, 1f) to (offset.y / h).coerceIn(0f, 1f))
                                 },
                                 onDrag = { change, _ ->
                                     change.consume()
+                                    val w = size.width.toFloat().coerceAtLeast(1f)
+                                    val h = size.height.toFloat().coerceAtLeast(1f)
                                     currentPoints.add(
                                         (change.position.x / w).coerceIn(0f, 1f) to
                                             (change.position.y / h).coerceIn(0f, 1f)
@@ -918,7 +931,7 @@ private fun DrawingTurnPhase(
                                 },
                                 onDragEnd = {
                                     if (currentPoints.size >= 2) {
-                                        onAddStroke(
+                                        latestOnAddStroke(
                                             DrawStroke(
                                                 points = currentPoints.toList(),
                                                 colorArgb = selectedColor,
@@ -1254,10 +1267,18 @@ private fun OutsiderGuessPhase(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (isEn) {
-                    "Can you guess the secret word from these options to steal +100 bonus points?"
+                text = if (round.outsiderIds.size > 1) {
+                    if (isEn) {
+                        "Agree on one secret word from these options to steal +100 bonus points:"
+                    } else {
+                        "اتفقوا على تخمين السالفة من الخيارات التالية لخطف 100 نقطة إضافية:"
+                    }
                 } else {
-                    "تقدر تخمّن وش كانت السالفة من الخيارات التالية وتخطف 100 نقطة إضافية؟"
+                    if (isEn) {
+                        "Can you guess the secret word from these options to steal +100 bonus points?"
+                    } else {
+                        "تقدر تخمّن وش كانت السالفة من الخيارات التالية وتخطف 100 نقطة إضافية؟"
+                    }
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = SoftIce,

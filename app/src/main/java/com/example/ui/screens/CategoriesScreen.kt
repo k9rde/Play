@@ -48,6 +48,7 @@ import com.example.audio.LocalUiSound
 import com.example.audio.UiSoundType
 import com.example.data.localizedDescription
 import com.example.data.localizedTitle
+import com.example.data.localizedWords
 import com.example.model.SalfahCategory
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassChip
@@ -81,13 +82,18 @@ fun CategoriesScreen(
         else categories.filter {
             it.titleAr.contains(searchQuery, ignoreCase = true) ||
                 it.titleEn.contains(searchQuery, ignoreCase = true) ||
-                it.words.any { w -> w.contains(searchQuery, ignoreCase = true) }
+                it.words.any { w -> w.contains(searchQuery, ignoreCase = true) } ||
+                it.wordsEn.any { w -> w.contains(searchQuery, ignoreCase = true) }
         }
     }
 
     if (showCreateDialog) {
         var packTitle by remember { mutableStateOf("") }
         var packWords by remember { mutableStateOf("") }
+        val parsedWords = remember(packWords) {
+            packWords.split("\n", "،", ",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        }
+        val canSave = packTitle.isNotBlank() && parsedWords.size >= 4
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
             containerColor = MidnightOcean,
@@ -105,7 +111,7 @@ fun CategoriesScreen(
                     )
                     OutlinedTextField(
                         value = packTitle,
-                        onValueChange = { packTitle = it },
+                        onValueChange = { if (it.length <= 36) packTitle = it },
                         label = {
                             Text(
                                 if (isEn) "Pack name (e.g. Childhood Memories)" else "اسم القسم (مثلاً: ذكريات الطفولة)",
@@ -134,16 +140,29 @@ fun CategoriesScreen(
                             unfocusedTextColor = PureWhite,
                         ),
                     )
+                    Text(
+                        text = if (isEn) {
+                            "Added ${parsedWords.size}/4 required words"
+                        } else {
+                            "تمت إضافة ${parsedWords.size} من أصل 4 كلمات مطلوبة على الأقل"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (parsedWords.size >= 4) NeonTeal else RoseImposter,
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
+                    enabled = canSave,
                     onClick = {
                         onCreateCustomCategory(packTitle, packWords)
                         showCreateDialog = false
-                    }
+                    },
                 ) {
-                    Text(if (isEn) "Save Pack" else "حفظ الحزمة", color = ElectricCyan)
+                    Text(
+                        text = if (isEn) "Save Pack" else "حفظ الحزمة",
+                        color = if (canSave) ElectricCyan else MutedSlate,
+                    )
                 }
             },
             dismissButton = {
@@ -271,12 +290,13 @@ fun CategoriesScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            cat.words.take(12).forEach { word ->
+                            val displayWords = cat.localizedWords(isEn)
+                            displayWords.take(12).forEach { word ->
                                 LiquidGlassChip(text = word, color = cat.accentColor)
                             }
-                            if (cat.words.size > 12) {
+                            if (displayWords.size > 12) {
                                 LiquidGlassChip(
-                                    text = if (isEn) "+${cat.words.size - 12} more" else "+${cat.words.size - 12} المزيد",
+                                    text = if (isEn) "+${displayWords.size - 12} more" else "+${displayWords.size - 12} المزيد",
                                     color = MutedSlate,
                                 )
                             }

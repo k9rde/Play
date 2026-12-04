@@ -39,6 +39,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.UUID
 import kotlin.random.Random
 
@@ -53,6 +55,9 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val credentialManager: CredentialManager = CredentialManager.create(appContext)
+    private val hostSecretPrefs by lazy {
+        appContext.getSharedPreferences("salfah_host_round_secrets", Context.MODE_PRIVATE)
+    }
 
     private fun isFirebaseReady(): Boolean =
         runCatching { FirebaseApp.getApps(appContext).isNotEmpty() }.getOrDefault(false)
@@ -87,6 +92,52 @@ class FirestoreMultiplayerRepository(context: Context) {
     companion object {
         private const val TAG = "SalfahFirestoreRepo"
         private const val ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    }
+
+    fun saveHostRoundSecret(roomCode: String, roundNumber: Int, secret: HostRoundSecret) {
+        runCatching {
+            val payload = JSONObject().apply {
+                put("roomCode", roomCode)
+                put("roundNumber", roundNumber)
+                put("secretWord", secret.secretWord)
+                put("outsiderUids", JSONArray(secret.outsiderUids))
+            }
+            hostSecretPrefs.edit().putString("host_secret_json", payload.toString()).apply()
+        }
+    }
+
+    fun getSavedHostRoundSecret(roomCode: String, roundNumber: Int): HostRoundSecret? {
+        return runCatching {
+            val raw = hostSecretPrefs.getString("host_secret_json", null) ?: return null
+            val obj = JSONObject(raw)
+            if (obj.optString("roomCode") != roomCode || obj.optInt("roundNumber") != roundNumber) {
+                return null
+            }
+            val arr = obj.optJSONArray("outsiderUids")
+            val outsiders = buildList {
+                if (arr != null) {
+                    for (i in 0 until arr.length()) {
+                        arr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+                    }
+                }
+            }
+            val word = obj.optString("secretWord")
+            if (word.isBlank()) null else HostRoundSecret(secretWord = word, outsiderUids = outsiders, roundNumber = roundNumber)
+        }.getOrNull()
+    }
+
+    fun clearSavedHostRoundSecret() {
+        runCatching {
+            hostSecretPrefs.edit().remove("host_secret_json").apply()
+        }
+    }
+
+    suspend fun clearLastRoomCode(uid: String) {
+        runCatching {
+            firestoreOrNull?.collection("users")?.document(uid)
+                ?.update(mapOf("lastRoomCode" to "", "updatedAt" to Timestamp.now()))
+                ?.await()
+        }
     }
 
     val authStateFlow: Flow<FirebaseUser?> = callbackFlow {
@@ -543,6 +594,7 @@ class FirestoreMultiplayerRepository(context: Context) {
             val roomRef = firestore.collection("rooms").document(code)
             val snap = roomRef.get().await()
             if (!snap.exists()) {
+                clearLastRoomCode(uid)
                 return Result.failure(Exception("ما لقينا غرفة بهالرمز ($code)."))
             }
             val room = mapRoom(snap)
@@ -648,6 +700,7 @@ class FirestoreMultiplayerRepository(context: Context) {
     data class HostRoundSecret(
         val secretWord: String,
         val outsiderUids: List<String>,
+        val roundNumber: Int = 1,
     )
 
     // --- Online Round Progression (Host Controlled + Zero-Leak Private Roles) ---
@@ -656,26 +709,34 @@ class FirestoreMultiplayerRepository(context: Context) {
         players: List<OnlinePlayer>,
         categories: List<SalfahCategory>,
         nextRoundNumber: Int = room.currentRound,
+        isEn: Boolean = false,
     ): Result<HostRoundSecret> {
         return try {
             if (players.size < 3) {
-                return Result.failure(Exception("تحتاجون 3 لاعبين على الأقل لبدء اللعب."))
+                return Result.failure(
+                    Exception(if (isEn) "You need at least 3 players to start." else "تحتاجون 3 لاعبين على الأقل لبدء اللعب.")
+                )
             }
             val pool = categories.filter { it.id in room.selectedCategoryIds }.ifEmpty { categories }
             val chosenCat = pool.random()
-            val secretWord = chosenCat.words.random()
+            val wordPool = chosenCat.localizedWords(isEn).ifEmpty { chosenCat.words }
+            val secretWord = wordPool.random()
             val outsiderCount = if (room.multipleOutsiders && players.size >= 5) 2 else 1
             val outsiders = players.shuffled().take(outsiderCount).map { it.uid }
             val outsiderSet = outsiders.toSet()
-            val guessOptions = (listOf(secretWord) + chosenCat.words.filter { it != secretWord }.shuffled().take(7)).shuffled()
-            val question = chosenCat.questionStarters.random()
+            val guessOptions = (listOf(secretWord) + wordPool.filter { it != secretWord }.shuffled().take(7)).shuffled()
+            val questionPool = chosenCat.localizedQuestionStarters(isEn).ifEmpty { chosenCat.questionStarters }
+            val question = questionPool.random()
+            val insiderPromptText = chosenCat.localizedInsiderPrompt(isEn)
+            val outsiderPromptText = chosenCat.localizedOutsiderPrompt(isEn)
+            val normalizedRound = nextRoundNumber.coerceIn(1, 10)
             val now = Timestamp.now()
             val roomRef = firestore.collection("rooms").document(room.roomCode)
 
-            // Clear old strokes first
+            // Clear old strokes first (capped well under Firestore 500-op batch ceiling)
             val oldStrokes = roomRef.collection("strokes").get().await()
             val batch = firestore.batch()
-            oldStrokes.documents.take(400).forEach { batch.delete(it.reference) }
+            oldStrokes.documents.take(350).forEach { batch.delete(it.reference) }
 
             players.forEach { p ->
                 val isOut = p.uid in outsiderSet
@@ -696,10 +757,10 @@ class FirestoreMultiplayerRepository(context: Context) {
                         "playerUid" to p.uid,
                         "roomCode" to room.roomCode,
                         "isOutsider" to isOut,
-                        "categoryTitle" to chosenCat.titleAr.take(60),
+                        "categoryTitle" to chosenCat.localizedTitle(isEn).take(60),
                         "secretWord" to if (isOut) "" else secretWord.take(60),
-                        "promptText" to if (isOut) chosenCat.outsiderAnswerPrompt else chosenCat.insiderAnswerPrompt,
-                        "roundNumber" to nextRoundNumber.coerceIn(1, 10),
+                        "promptText" to if (isOut) outsiderPromptText else insiderPromptText,
+                        "roundNumber" to normalizedRound,
                         "updatedAt" to now,
                     ),
                 )
@@ -708,12 +769,12 @@ class FirestoreMultiplayerRepository(context: Context) {
             batch.update(
                 roomRef,
                 mapOf(
-                    "currentRound" to nextRoundNumber.coerceIn(1, 10),
+                    "currentRound" to normalizedRound,
                     "status" to RoomStatus.ROLE_REVEAL.name,
                     "currentCategoryId" to chosenCat.id,
                     "questionText" to question,
-                    "insiderPrompt" to chosenCat.insiderAnswerPrompt,
-                    "outsiderPrompt" to chosenCat.outsiderAnswerPrompt,
+                    "insiderPrompt" to insiderPromptText,
+                    "outsiderPrompt" to outsiderPromptText,
                     "currentTurnUid" to players.first().uid,
                     "revealedSecretWord" to "",
                     "outsiderUids" to emptyList<String>(),
@@ -724,7 +785,13 @@ class FirestoreMultiplayerRepository(context: Context) {
                 ),
             )
             batch.commit().await()
-            Result.success(HostRoundSecret(secretWord = secretWord, outsiderUids = outsiders))
+            val hostSecret = HostRoundSecret(
+                secretWord = secretWord,
+                outsiderUids = outsiders,
+                roundNumber = normalizedRound,
+            )
+            saveHostRoundSecret(room.roomCode, normalizedRound, hostSecret)
+            Result.success(hostSecret)
         } catch (e: Exception) {
             Result.failure(Exception(handleFirestoreError(e, "startOnlineRound"), e))
         }
@@ -756,8 +823,8 @@ class FirestoreMultiplayerRepository(context: Context) {
         }
     }
 
-    suspend fun submitPlayerAnswer(roomCode: String, uid: String, answer: String) {
-        val clean = answer.trim().ifEmpty { "ما أدري!" }.take(100)
+    suspend fun submitPlayerAnswer(roomCode: String, uid: String, answer: String, isEn: Boolean = false) {
+        val clean = answer.trim().ifEmpty { if (isEn) "No idea!" else "ما أدري!" }.take(100)
         runCatching {
             firestore.collection("rooms").document(roomCode)
                 .collection("players").document(uid)
@@ -906,6 +973,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         secretWord: String,
         outsiderUids: List<String>,
         outsiderGuess: String,
+        isEn: Boolean = false,
     ) {
         val db = firestoreOrNull ?: return
         val caughtAny = room.mostVotedUids.any { it in outsiderUids }
@@ -922,19 +990,21 @@ class FirestoreMultiplayerRepository(context: Context) {
             if (isOut) {
                 if (!caughtAny) {
                     delta += 100
-                    reasons += "تمويه ناجح (+100)"
+                    reasons += if (isEn) "Successful bluff (+100)" else "تمويه ناجح (+100)"
                 }
                 if (guessedCorrect) {
                     delta += 100
-                    reasons += "لقطت السالفة (+100)"
+                    reasons += if (isEn) "Guessed the word (+100)" else "لقطت السالفة (+100)"
                 }
-                if (delta == 0) reasons += "انكشفت هالمرة"
+                if (delta == 0) {
+                    reasons += if (isEn) "Caught this round" else "انكشفت هالمرة"
+                }
             } else {
                 if (p.voteTargetUid in outsiderSet) {
                     delta += 100
-                    reasons += "تصويت صائب (+100)"
+                    reasons += if (isEn) "Spot-on vote (+100)" else "تصويت صائب (+100)"
                 } else {
-                    reasons += "تصويت خاطئ"
+                    reasons += if (isEn) "Wrong vote" else "تصويت خاطئ"
                 }
             }
             batch.update(
