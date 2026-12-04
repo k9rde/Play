@@ -51,7 +51,7 @@ jobs:
           import re
           import subprocess
 
-          def decode_keystore_candidate(raw: str) -> bytes | None:
+          def decode_base64_bytes(raw: str) -> bytes | None:
               cleaned = re.sub(r"[^A-Za-z0-9+/=_-]", "", raw or "")
               if not cleaned:
                   return None
@@ -65,45 +65,110 @@ jobs:
               except Exception:
                   return None
 
-          def is_valid_keystore(path: str) -> bool:
+          def try_parse_google_services(raw: str) -> tuple[str | None, list[str]]:
+              text = (raw or "").strip()
+              if not text:
+                  return None, []
+              candidates = [text]
+              if not text.startswith("{"):
+                  b = decode_base64_bytes(text)
+                  if b:
+                      try:
+                          candidates.append(b.decode("utf-8").strip())
+                      except Exception:
+                          pass
+              for c in candidates:
+                  try:
+                      parsed = json.loads(c)
+                      if isinstance(parsed, dict) and "project_info" in parsed and "client" in parsed:
+                          hashes = []
+                          for client in parsed.get("client", []):
+                              if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.aistudio.barralsalfah.qxzmwk":
+                                  for oauth in client.get("oauth_client", []):
+                                      h = oauth.get("android_info", {}).get("certificate_hash", "")
+                                      if h:
+                                          hashes.append(h.replace(":", "").lower())
+                          return json.dumps(parsed, indent=2), hashes
+                  except Exception:
+                      continue
+              return None, []
+
+          repo_gs_hashes = []
+          has_valid_repo_gs = False
+          if os.path.isfile("app/google-services.json"):
+              with open("app/google-services.json", "r", encoding="utf-8") as f:
+                  parsed_repo, repo_gs_hashes = try_parse_google_services(f.read())
+              has_valid_repo_gs = parsed_repo is not None and bool(repo_gs_hashes or os.path.getsize("app/google-services.json") > 100)
+
+          gs_secret = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          parsed_secret, secret_gs_hashes = try_parse_google_services(gs_secret)
+          expected_sha1s = repo_gs_hashes or secret_gs_hashes
+
+          if parsed_secret and not has_valid_repo_gs:
+              with open("app/google-services.json", "w", encoding="utf-8") as f:
+                  f.write(parsed_secret + "\n")
+              expected_sha1s = secret_gs_hashes
+              print("Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret.")
+          elif has_valid_repo_gs:
+              print("Using valid repository app/google-services.json.")
+          elif gs_secret.strip():
+              print("::warning::GOOGLE_SERVICES_JSON secret is present but could not be parsed as valid google-services.json.")
+          else:
+              print("::warning::No app/google-services.json found; Firebase online features will be disabled in this build.")
+
+          def get_keystore_sha1(path: str) -> str | None:
               if not os.path.isfile(path) or os.path.getsize(path) < 64:
-                  return False
+                  return None
               res = subprocess.run(
-                  ["keytool", "-list", "-keystore", path, "-storepass", "android"],
-                  stdout=subprocess.DEVNULL,
-                  stderr=subprocess.DEVNULL,
+                  ["keytool", "-list", "-v", "-keystore", path, "-storepass", "android"],
+                  capture_output=True,
+                  text=True,
               )
-              return res.returncode == 0
+              if res.returncode != 0:
+                  return None
+              for line in res.stdout.splitlines():
+                  m = re.search(r"SHA1:\s*([0-9A-Fa-f:]+)", line)
+                  if m:
+                      return m.group(1).replace(":", "").lower()
+              return ""
+
+          def try_write_keystore(b64_text: str, label: str, require_matching_sha1: bool) -> bool:
+              data = decode_base64_bytes(b64_text)
+              if not data:
+                  return False
+              tmp_path = "debug.keystore.tmp"
+              with open(tmp_path, "wb") as f:
+                  f.write(data)
+              sha1 = get_keystore_sha1(tmp_path)
+              if sha1 is None:
+                  os.remove(tmp_path)
+                  print(f"::warning::{label} decoded but is not a valid Android keystore.")
+                  return False
+              if require_matching_sha1 and expected_sha1s and sha1 not in expected_sha1s:
+                  os.remove(tmp_path)
+                  print(f"::warning::{label} SHA1 ({sha1}) does not match google-services.json ({expected_sha1s}); skipping to avoid breaking Google Sign-In.")
+                  return False
+              os.replace(tmp_path, "debug.keystore")
+              print(f"Loaded debug.keystore from {label} (SHA1: {sha1}).")
+              return True
 
           keystore_ready = False
           secret_ks = os.environ.get("DEBUG_KEYSTORE_BASE64", "")
           if secret_ks.strip():
-              data = decode_keystore_candidate(secret_ks)
-              if data:
-                  with open("debug.keystore", "wb") as f:
-                      f.write(data)
-                  if is_valid_keystore("debug.keystore"):
-                      keystore_ready = True
-                      print("Loaded debug.keystore from DEBUG_KEYSTORE_BASE64 secret.")
-                  else:
-                      print("::warning::DEBUG_KEYSTORE_BASE64 decoded but is not a valid Android keystore; falling back to repository keystore.")
-              else:
-                  print("::warning::DEBUG_KEYSTORE_BASE64 is not valid Base64; falling back to repository keystore.")
+              keystore_ready = try_write_keystore(secret_ks, "DEBUG_KEYSTORE_BASE64 secret", require_matching_sha1=True)
 
           if not keystore_ready and os.path.isfile("debug.keystore.base64"):
               with open("debug.keystore.base64", "r", encoding="utf-8") as f:
-                  repo_b64 = f.read()
-              data = decode_keystore_candidate(repo_b64)
-              if data:
-                  with open("debug.keystore", "wb") as f:
-                      f.write(data)
-                  if is_valid_keystore("debug.keystore"):
-                      keystore_ready = True
-                      print("Loaded debug.keystore from repository debug.keystore.base64.")
+                  keystore_ready = try_write_keystore(f.read(), "repository debug.keystore.base64", require_matching_sha1=False)
 
-          if not keystore_ready and is_valid_keystore("debug.keystore"):
-              keystore_ready = True
-              print("Using cached debug.keystore.")
+          if not keystore_ready:
+              cached_sha1 = get_keystore_sha1("debug.keystore")
+              if cached_sha1 is not None and (not expected_sha1s or cached_sha1 in expected_sha1s):
+                  keystore_ready = True
+                  print(f"Using cached debug.keystore (SHA1: {cached_sha1}).")
+
+          if not keystore_ready and secret_ks.strip():
+              keystore_ready = try_write_keystore(secret_ks, "DEBUG_KEYSTORE_BASE64 secret (unmatched)", require_matching_sha1=False)
 
           if not keystore_ready:
               subprocess.run(
@@ -127,55 +192,6 @@ jobs:
                   dst.write(src.read())
           else:
               open(".env", "a", encoding="utf-8").close()
-
-          def try_parse_google_services(raw: str) -> str | None:
-              text = (raw or "").strip()
-              if not text:
-                  return None
-              candidates = [text]
-              if not text.startswith("{"):
-                  b = decode_keystore_candidate(text)
-                  if b:
-                      try:
-                          candidates.append(b.decode("utf-8").strip())
-                      except Exception:
-                          pass
-              for c in candidates:
-                  try:
-                      parsed = json.loads(c)
-                      if isinstance(parsed, dict) and "project_info" in parsed and "client" in parsed:
-                          return json.dumps(parsed, indent=2)
-                  except Exception:
-                      continue
-              return None
-
-          has_valid_repo_gs = False
-          if os.path.isfile("app/google-services.json"):
-              try:
-                  with open("app/google-services.json", "r", encoding="utf-8") as f:
-                      content = f.read()
-                  parsed = json.loads(content)
-                  clients = parsed.get("client", [])
-                  has_valid_repo_gs = any(
-                      c.get("client_info", {}).get("android_client_info", {}).get("package_name")
-                      == "com.aistudio.barralsalfah.qxzmwk"
-                      for c in clients
-                  )
-              except Exception:
-                  has_valid_repo_gs = False
-
-          gs_secret = os.environ.get("GOOGLE_SERVICES_JSON", "")
-          parsed_secret = try_parse_google_services(gs_secret)
-          if parsed_secret and not has_valid_repo_gs:
-              with open("app/google-services.json", "w", encoding="utf-8") as f:
-                  f.write(parsed_secret + "\n")
-              print("Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret.")
-          elif has_valid_repo_gs:
-              print("Using valid repository app/google-services.json.")
-          elif gs_secret.strip():
-              print("::warning::GOOGLE_SERVICES_JSON secret is present but could not be parsed as valid google-services.json.")
-          else:
-              print("::warning::No app/google-services.json found; Firebase online features will be disabled in this build.")
           PY
 
       - name: Setup Gradle

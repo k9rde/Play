@@ -8,6 +8,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.example.model.GameMode
@@ -27,16 +28,20 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -55,6 +60,7 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val credentialManager: CredentialManager = CredentialManager.create(appContext)
+    private val authMutex = Mutex()
     private val hostSecretPrefs by lazy {
         appContext.getSharedPreferences("salfah_host_round_secrets", Context.MODE_PRIVATE)
     }
@@ -161,7 +167,7 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     fun currentUser(): FirebaseUser? = authOrNull?.currentUser
 
-    suspend fun attemptAutoSignIn(activityContext: Context): AuthResult {
+    suspend fun attemptAutoSignIn(activityContext: Context): AuthResult = authMutex.withLock {
         val firebaseAuth = authOrNull ?: return AuthResult.NoCredentials
         firebaseAuth.currentUser?.let { return AuthResult.Success(it) }
         val serverClientId = resolveWebClientId() ?: return AuthResult.NoCredentials
@@ -175,7 +181,9 @@ class FirestoreMultiplayerRepository(context: Context) {
                 .addCredentialOption(option)
                 .build()
             val response = credentialManager.getCredential(activityContext, request)
-            handleCredentialResponse(firebaseAuth, response.credential)
+            handleCredentialResponse(firebaseAuth, response.credential, isEn = false)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: GetCredentialCancellationException) {
             AuthResult.Cancelled
         } catch (_: NoCredentialException) {
@@ -187,46 +195,148 @@ class FirestoreMultiplayerRepository(context: Context) {
         }
     }
 
-    suspend fun signInWithGoogle(activityContext: Context): AuthResult {
+    suspend fun signInWithGoogle(activityContext: Context, isEn: Boolean = false): AuthResult = authMutex.withLock {
         val firebaseAuth = authOrNull ?: return AuthResult.Error(
-            "ميزة الغرف الأونلاين غير مفعّلة في هذه النسخة. استخدم النسخة الكاملة من AI Studio أو أضف إعدادات Firebase في GitHub، ويمكنك اللعب محلياً الآن."
+            if (isEn) {
+                "Online rooms are disabled in this build (missing Firebase config). You can still play locally!"
+            } else {
+                "ميزة الغرف الأونلاين غير مفعّلة في هذه النسخة. تأكد من إعدادات Firebase، ويمكنك اللعب محلياً الآن."
+            }
         )
+        firebaseAuth.currentUser?.let { return AuthResult.Success(it) }
+
         val serverClientId = resolveWebClientId() ?: return AuthResult.Error(
-            "إعدادات تسجيل الدخول بحساب Google غير مفعّلة في هذه النسخة."
+            if (isEn) {
+                "Google Sign-In client ID is missing in this build."
+            } else {
+                "إعدادات تسجيل الدخول بحساب Google غير مفعّلة في هذه النسخة."
+            }
         )
-        return try {
+
+        val primaryStartMs = System.currentTimeMillis()
+        var primaryError: Throwable? = null
+        try {
             val option = GetSignInWithGoogleOption.Builder(serverClientId).build()
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build()
             val response = credentialManager.getCredential(activityContext, request)
-            handleCredentialResponse(firebaseAuth, response.credential)
-        } catch (_: GetCredentialCancellationException) {
-            AuthResult.Cancelled
+            return handleCredentialResponse(firebaseAuth, response.credential, isEn)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: GetCredentialCancellationException) {
+            Log.w(TAG, "Google Sign-In primary sheet cancelled: ${e.message}", e)
+            val elapsed = System.currentTimeMillis() - primaryStartMs
+            if (elapsed >= 450L) {
+                return AuthResult.Cancelled
+            }
+            primaryError = e
+        } catch (e: NoCredentialException) {
+            Log.w(TAG, "Primary Sign-In had no credentials, trying GoogleIdOption picker", e)
+            primaryError = e
+        } catch (e: GetCredentialUnsupportedException) {
+            Log.w(TAG, "Primary Sign-In unsupported on device, trying GoogleIdOption picker", e)
+            primaryError = e
+        } catch (e: GetCredentialException) {
+            Log.w(TAG, "Primary Sign-In failed (${e.type}), trying GoogleIdOption picker", e)
+            primaryError = e
+        } catch (e: Exception) {
+            Log.e(TAG, "Unexpected error in primary Google Sign-In", e)
+            primaryError = e
+        }
+
+        // Secondary single-option fallback for devices/ROMs where GetSignInWithGoogleOption aborts immediately
+        return try {
+            val fallbackOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(serverClientId)
+                .setAutoSelectEnabled(false)
+                .build()
+            val fallbackRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(fallbackOption)
+                .build()
+            val response = credentialManager.getCredential(activityContext, fallbackRequest)
+            handleCredentialResponse(firebaseAuth, response.credential, isEn)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: GetCredentialCancellationException) {
+            Log.w(TAG, "Google Sign-In fallback cancelled: ${e.message}", e)
+            val detail = (e.localizedMessage ?: primaryError?.localizedMessage).orEmpty()
+            if (primaryError != null && detail.isNotBlank()) {
+                AuthResult.Error(
+                    if (isEn) {
+                        "Google Sign-In could not open ($detail). Make sure Google Play Services is updated and a Google account is signed in on this device."
+                    } else {
+                        "تعذر فتح نافذة تسجيل الدخول بـ Google ($detail). تأكد من تحديث خدمات Google Play ووجود حساب Google مضاف على الهاتف."
+                    },
+                    e,
+                )
+            } else {
+                AuthResult.Cancelled
+            }
         } catch (_: NoCredentialException) {
             AuthResult.NoCredentials
         } catch (e: GetCredentialException) {
-            AuthResult.Error(e.localizedMessage ?: "تعذر إتمام تسجيل الدخول بحساب Google", e)
+            Log.e(TAG, "Google Sign-In fallback GetCredentialException: ${e.type}", e)
+            AuthResult.Error(
+                if (isEn) {
+                    "Google Sign-In failed: ${e.localizedMessage ?: e.type}. Check Google Play Services & internet connection."
+                } else {
+                    "فشل تسجيل الدخول بـ Google: ${e.localizedMessage ?: e.type}. تحقق من اتصال الإنترنت وخدمات Google Play."
+                },
+                e,
+            )
         } catch (e: Exception) {
-            AuthResult.Error(e.localizedMessage ?: "خطأ غير متوقع أثناء تسجيل الدخول", e)
+            Log.e(TAG, "Google Sign-In fallback unexpected failure", e)
+            AuthResult.Error(
+                e.localizedMessage ?: primaryError?.localizedMessage ?: if (isEn) "Unexpected sign-in error" else "خطأ غير متوقع أثناء تسجيل الدخول",
+                e,
+            )
         }
     }
 
     private suspend fun handleCredentialResponse(
         firebaseAuth: FirebaseAuth,
         credential: androidx.credentials.Credential,
+        isEn: Boolean,
     ): AuthResult {
-        return if (credential is CustomCredential &&
-            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        if (credential !is CustomCredential ||
+            credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
+            return AuthResult.Error(
+                if (isEn) "Unsupported credential type returned." else "نوع بيانات اعتماد غير مدعوم."
+            )
+        }
+        return try {
             val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
             val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
             val result = firebaseAuth.signInWithCredential(firebaseCred).await()
             val user = result.user
-            if (user != null) AuthResult.Success(user)
-            else AuthResult.Error("لم يتم إرجاع بيانات المستخدم من Firebase Auth")
-        } else {
-            AuthResult.Error("نوع بيانات اعتماد غير مدعوم")
+            if (user != null) {
+                AuthResult.Success(user)
+            } else {
+                AuthResult.Error(
+                    if (isEn) "Firebase Auth returned no user profile." else "لم يتم إرجاع بيانات المستخدم من Firebase Auth."
+                )
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: FirebaseAuthException) {
+            Log.e(TAG, "FirebaseAuthException during Google sign-in: ${e.errorCode}", e)
+            AuthResult.Error(
+                if (isEn) {
+                    "Firebase Sign-In error (${e.errorCode}): ${e.localizedMessage ?: "Please try again"}"
+                } else {
+                    "خطأ من Firebase أثناء تسجيل الدخول (${e.errorCode}): ${e.localizedMessage ?: "حاول مرة أخرى"}"
+                },
+                e,
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to exchange Google token with Firebase Auth", e)
+            AuthResult.Error(
+                e.localizedMessage ?: if (isEn) "Failed to complete Google sign-in." else "تعذر إكمال تسجيل الدخول بـ Google.",
+                e,
+            )
         }
     }
 

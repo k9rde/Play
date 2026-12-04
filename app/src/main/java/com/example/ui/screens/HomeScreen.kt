@@ -123,6 +123,7 @@ fun HomeScreen(
     signedInUser: FirebaseUser?,
     lastRoomCode: String,
     onlineBusy: Boolean,
+    isAuthLoading: Boolean = false,
     onlineError: String?,
     authMessage: String?,
     onNicknameChange: (String) -> Unit,
@@ -462,8 +463,14 @@ fun HomeScreen(
 
                     if (signedInUser == null) {
                         LiquidGlassPrimaryButton(
-                            text = if (isEn) "Sign in with Google for Online Rooms" else "سجل دخولك بـ Google لإنشاء أو دخول غرفة",
+                            text = when {
+                                isAuthLoading && isEn -> "Signing in with Google..."
+                                isAuthLoading -> "جاري تسجيل الدخول بـ Google..."
+                                isEn -> "Sign in with Google for Online Rooms"
+                                else -> "سجل دخولك بـ Google لإنشاء أو دخول غرفة"
+                            },
                             icon = Icons.AutoMirrored.Rounded.Login,
+                            enabled = !isAuthLoading,
                             accentStart = ElectricCyan,
                             accentEnd = SkyGlow,
                             onClick = onSignInGoogle,
@@ -471,10 +478,31 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .testTag("google_signin_button"),
                         )
+                        if (isAuthLoading) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                CircularProgressIndicator(
+                                    color = ElectricCyan,
+                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (isEn) "Connecting to Google..." else "يتم الاتصال بحساب Google...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SoftIce,
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(8.dp))
                         LiquidGlassSecondaryButton(
                             text = if (isEn) "Scan Room QR Code" else "امسح باركود الغرفة (QR)",
                             icon = Icons.Rounded.QrCodeScanner,
+                            enabled = !isAuthLoading,
                             tint = NeonTeal,
                             onClick = onOpenQrScanner,
                             modifier = Modifier

@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
 
             val isEn = settings.languageCode == "en"
             var authMessage by remember { mutableStateOf<String?>(null) }
+            var isAuthLoading by remember { mutableStateOf(false) }
             var showQrScanner by remember { mutableStateOf(false) }
             var showVipPerksModal by remember { mutableStateOf(false) }
             val pendingDeepLinkRoom by deepLinkRoomCodeState
@@ -146,24 +147,30 @@ class MainActivity : ComponentActivity() {
             }
 
             fun triggerGoogleSignIn() {
+                if (isAuthLoading) return
                 scope.launch {
-                    when (val res = repository.signInWithGoogle(this@MainActivity)) {
-                        is AuthResult.Error -> {
-                            deepLinkRoomCodeState.value = null
-                            authMessage = res.message
-                        }
-                        is AuthResult.NoCredentials -> {
-                            deepLinkRoomCodeState.value = null
-                            authMessage = if (isEn) {
-                                "No Google account found on this device. Add one in Android Settings and try again."
-                            } else {
-                                "لا يوجد حساب Google مسجل على الجهاز، أضف حساباً ثم حاول مجدداً."
+                    isAuthLoading = true
+                    try {
+                        when (val res = repository.signInWithGoogle(this@MainActivity, isEn = isEn)) {
+                            is AuthResult.Error -> {
+                                deepLinkRoomCodeState.value = null
+                                authMessage = res.message
                             }
+                            is AuthResult.NoCredentials -> {
+                                deepLinkRoomCodeState.value = null
+                                authMessage = if (isEn) {
+                                    "No Google account found on this device. Add one in Android Settings and try again."
+                                } else {
+                                    "لا يوجد حساب Google مسجل على الجهاز، أضف حساباً ثم حاول مجدداً."
+                                }
+                            }
+                            AuthResult.Cancelled -> {
+                                deepLinkRoomCodeState.value = null
+                            }
+                            is AuthResult.Success -> Unit
                         }
-                        AuthResult.Cancelled -> {
-                            deepLinkRoomCodeState.value = null
-                        }
-                        is AuthResult.Success -> Unit
+                    } finally {
+                        isAuthLoading = false
                     }
                 }
             }
@@ -344,6 +351,7 @@ class MainActivity : ComponentActivity() {
                                         signedInUser = user,
                                         lastRoomCode = userProfile?.lastRoomCode ?: "",
                                         onlineBusy = onlineBusy,
+                                        isAuthLoading = isAuthLoading,
                                         onlineError = onlineError,
                                         authMessage = authMessage,
                                         onSignInGoogle = ::triggerGoogleSignIn,
@@ -380,6 +388,7 @@ class MainActivity : ComponentActivity() {
                                 signedInUser = null,
                                 lastRoomCode = "",
                                 onlineBusy = false,
+                                isAuthLoading = isAuthLoading,
                                 onlineError = null,
                                 authMessage = authMessage,
                                 onSignInGoogle = ::triggerGoogleSignIn,
@@ -468,6 +477,7 @@ private fun AppRootContent(
     signedInUser: FirebaseUser?,
     lastRoomCode: String,
     onlineBusy: Boolean,
+    isAuthLoading: Boolean,
     onlineError: String?,
     authMessage: String?,
     onSignInGoogle: () -> Unit,
@@ -514,6 +524,7 @@ private fun AppRootContent(
                 signedInUser = signedInUser,
                 lastRoomCode = lastRoomCode,
                 onlineBusy = onlineBusy,
+                isAuthLoading = isAuthLoading,
                 onlineError = onlineError,
                 authMessage = authMessage,
                 onSignInGoogle = onSignInGoogle,
@@ -550,6 +561,7 @@ private fun MainNavigationShell(
     signedInUser: FirebaseUser?,
     lastRoomCode: String,
     onlineBusy: Boolean,
+    isAuthLoading: Boolean,
     onlineError: String?,
     authMessage: String?,
     onSignInGoogle: () -> Unit,
@@ -600,6 +612,7 @@ private fun MainNavigationShell(
                     signedInUser = signedInUser,
                     lastRoomCode = lastRoomCode,
                     onlineBusy = onlineBusy,
+                    isAuthLoading = isAuthLoading,
                     onlineError = onlineError,
                     authMessage = authMessage,
                     onNicknameChange = viewModel::setNickname,
