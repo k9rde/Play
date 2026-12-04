@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.ui.theme.AbyssTeal
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.ElectricCyan
@@ -201,11 +203,15 @@ fun LiquidGlassCard(
         )
     )
 
+    val uiSound = LocalUiSound.current
     val clickableModifier = if (onClick != null) {
         Modifier.clickable(
             interactionSource = interactionSource,
             indication = androidx.compose.material3.ripple(color = accentColor.copy(alpha = 0.35f)),
-            onClick = onClick,
+            onClick = {
+                uiSound.play(UiSoundType.TAP)
+                onClick()
+            },
         )
     } else {
         Modifier
@@ -255,6 +261,7 @@ fun LiquidGlassPrimaryButton(
         Brush.horizontalGradient(listOf(Color.Gray.copy(alpha = 0.4f), Color.Gray.copy(alpha = 0.3f)))
     }
 
+    val uiSound = LocalUiSound.current
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 52.dp)
@@ -275,7 +282,10 @@ fun LiquidGlassPrimaryButton(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(color = PureWhite),
-                onClick = onClick,
+                onClick = {
+                    uiSound.play(UiSoundType.PRIMARY)
+                    onClick()
+                },
             )
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
@@ -313,8 +323,12 @@ fun LiquidGlassSecondaryButton(
 ) {
     val shape = RoundedCornerShape(18.dp)
     val glass = LocalGlassConfig.current
+    val uiSound = LocalUiSound.current
     Surface(
-        onClick = onClick,
+        onClick = {
+            uiSound.play(UiSoundType.TAP)
+            onClick()
+        },
         enabled = enabled,
         shape = shape,
         color = tint.copy(alpha = glass.cardAlpha + 0.04f),
@@ -354,6 +368,7 @@ fun LiquidGlassChip(
     onClick: (() -> Unit)? = null,
 ) {
     val glass = LocalGlassConfig.current
+    val uiSound = LocalUiSound.current
     val shape = RoundedCornerShape(50)
     val bgAlpha = if (selected) 0.28f else (glass.cardAlpha + 0.04f)
     val borderAlpha = if (selected) 0.7f else glass.borderAlpha
@@ -365,7 +380,14 @@ fun LiquidGlassChip(
             .background(color.copy(alpha = bgAlpha))
             .border(1.dp, color.copy(alpha = borderAlpha), shape)
             .then(
-                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+                if (onClick != null) {
+                    Modifier.clickable {
+                        uiSound.play(UiSoundType.TOGGLE)
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                }
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

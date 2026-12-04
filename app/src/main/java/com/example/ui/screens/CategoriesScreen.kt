@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.data.localizedDescription
 import com.example.data.localizedTitle
 import com.example.model.SalfahCategory
@@ -72,6 +74,7 @@ fun CategoriesScreen(
     var searchQuery by remember { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<String?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
+    val uiSound = LocalUiSound.current
 
     val filtered = remember(categories, searchQuery) {
         if (searchQuery.isBlank()) categories
@@ -249,7 +252,10 @@ fun CategoriesScreen(
                             )
                         }
                         if (cat.isCustom) {
-                            IconButton(onClick = { onDeleteCustomCategory(cat.id) }) {
+                            IconButton(onClick = {
+                                uiSound.play(UiSoundType.BACK)
+                                onDeleteCustomCategory(cat.id)
+                            }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
                                     contentDescription = if (isEn) "Delete pack" else "حذف القسم",

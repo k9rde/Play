@@ -58,6 +58,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.model.UpdateStatus
 import com.example.model.UpdateUiState
 import com.example.ui.theme.DeepNavy
@@ -86,6 +88,7 @@ fun UpdateOverlayModal(
     val visible = state.status != UpdateStatus.HIDDEN
     val context = LocalContext.current
     val glass = LocalGlassConfig.current
+    val uiSound = LocalUiSound.current
 
     val animatedProgress by animateFloatAsState(
         targetValue = state.progress,
@@ -178,7 +181,10 @@ fun UpdateOverlayModal(
                             )
                         }
                         if (state.status != UpdateStatus.DOWNLOADING) {
-                            IconButton(onClick = onDismiss) {
+                            IconButton(onClick = {
+                                uiSound.play(UiSoundType.BACK)
+                                onDismiss()
+                            }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = if (isEn) "Close" else "إغلاق",

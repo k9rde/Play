@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.ElectricCyan
@@ -63,6 +65,7 @@ fun FreeVipPerksModal(
     onDismiss: () -> Unit,
 ) {
     val glass = LocalGlassConfig.current
+    val uiSound = LocalUiSound.current
     val perks = if (isEn) {
         listOf(
             "New Game Modes: Answers & Drawing",
@@ -123,7 +126,10 @@ fun FreeVipPerksModal(
                     color = EmeraldSuccess,
                 )
                 IconButton(
-                    onClick = onDismiss,
+                    onClick = {
+                        uiSound.play(UiSoundType.BACK)
+                        onDismiss()
+                    },
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)

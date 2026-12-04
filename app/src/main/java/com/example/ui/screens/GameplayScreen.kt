@@ -82,6 +82,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.data.localizedTitle
 import com.example.model.ActiveRoundState
 import com.example.model.DrawStroke
@@ -130,6 +132,7 @@ fun GameplayScreen(
 ) {
     var showExitDialog by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val uiSound = LocalUiSound.current
 
     BackHandler {
         if (round.phase == GamePhase.ROUND_SUMMARY) {
@@ -188,6 +191,7 @@ fun GameplayScreen(
         ) {
             IconButton(
                 onClick = {
+                    uiSound.play(UiSoundType.BACK)
                     if (round.phase == GamePhase.ROUND_SUMMARY) onExitRound() else showExitDialog = true
                 },
                 modifier = Modifier
@@ -535,7 +539,11 @@ private fun ClassicDiscussionPhase(
                             color = if (round.timerRemainingSec <= 15) RoseImposter else PureWhite,
                         )
                     }
-                    IconButton(onClick = onToggleTimer) {
+                    val uiSound = LocalUiSound.current
+                    IconButton(onClick = {
+                        uiSound.play(UiSoundType.TOGGLE)
+                        onToggleTimer()
+                    }) {
                         Icon(
                             imageVector = if (round.isTimerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (isEn) "Toggle timer" else "تشغيل أو إيقاف المؤقت",
@@ -849,8 +857,12 @@ private fun DrawingTurnPhase(
                     )
                 }
 
+                val uiSound = LocalUiSound.current
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IconButton(onClick = { onUndoStroke(drawer.id) }) {
+                    IconButton(onClick = {
+                        uiSound.play(UiSoundType.BACK)
+                        onUndoStroke(drawer.id)
+                    }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Undo,
                             contentDescription = if (isEn) "Undo" else "تراجع",
@@ -957,6 +969,7 @@ private fun DrawingTurnPhase(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            val uiSound = LocalUiSound.current
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 inkColors.forEach { color ->
                     val raw = color.value.toLong()
@@ -971,7 +984,10 @@ private fun DrawingTurnPhase(
                                 color = if (selected) PureWhite else PureWhite.copy(alpha = 0.3f),
                                 shape = CircleShape,
                             )
-                            .clickable { selectedColor = raw }
+                            .clickable {
+                                uiSound.play(UiSoundType.TOGGLE)
+                                selectedColor = raw
+                            }
                     )
                 }
             }

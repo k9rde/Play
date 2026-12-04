@@ -67,6 +67,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.model.AppSettings
 import com.example.ui.components.GlassDivider
 import com.example.ui.components.LiquidGlassCard
@@ -403,9 +405,10 @@ fun SettingsScreen(
                     )
                     SettingSwitchRow(
                         title = if (isEn) "Sound Effects" else "المؤثرات الصوتية",
-                        subtitle = if (isEn) "Audio alerts on timers and round reveals" else "تنبيهات انتهاء المؤقت وكشف السالفة",
+                        subtitle = if (isEn) "Click/tap sounds, timer alerts, and audio feedback" else "أصوات النقر على الأزرار وتنبيهات الجولات",
                         checked = settings.soundEffects,
                         onCheckedChange = onToggleSoundEffects,
+                        forceSoundOnEnable = true,
                     )
                 }
             }
@@ -452,7 +455,9 @@ private fun SettingSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    forceSoundOnEnable: Boolean = false,
 ) {
+    val uiSound = LocalUiSound.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -476,7 +481,10 @@ private fun SettingSwitchRow(
         Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = { next ->
+                uiSound.play(UiSoundType.TOGGLE, force = forceSoundOnEnable && next)
+                onCheckedChange(next)
+            },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = DeepNavy,
                 checkedTrackColor = ElectricCyan,
@@ -490,6 +498,7 @@ private fun SettingSwitchRow(
 @Composable
 fun ContactDeveloperCard() {
     val context = LocalContext.current
+    val uiSound = LocalUiSound.current
     val shape = RoundedCornerShape(24.dp)
 
     Box(
@@ -559,6 +568,7 @@ fun ContactDeveloperCard() {
                                 shape = RoundedCornerShape(20.dp),
                             )
                             .clickable {
+                                uiSound.play(UiSoundType.TAP)
                                 runCatching {
                                     context.startActivity(
                                         Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000"))
@@ -593,6 +603,7 @@ fun ContactDeveloperCard() {
                                 shape = RoundedCornerShape(20.dp),
                             )
                             .clickable {
+                                uiSound.play(UiSoundType.TAP)
                                 runCatching {
                                     context.startActivity(
                                         Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/0nusn"))

@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.ElectricCyan
@@ -113,6 +115,7 @@ fun QrScannerOverlay(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val uiSound = LocalUiSound.current
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -165,7 +168,10 @@ fun QrScannerOverlay(
                     )
                 }
                 IconButton(
-                    onClick = onDismiss,
+                    onClick = {
+                        uiSound.play(UiSoundType.BACK)
+                        onDismiss()
+                    },
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
@@ -177,7 +183,10 @@ fun QrScannerOverlay(
 
             if (hasCameraPermission) {
                 CameraQrPreviewFrame(
-                    onCodeDetected = onRoomCodeScanned,
+                    onCodeDetected = { code ->
+                        uiSound.play(UiSoundType.PRIMARY)
+                        onRoomCodeScanned(code)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)

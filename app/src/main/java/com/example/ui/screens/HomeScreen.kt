@@ -74,6 +74,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.data.localizedTitle
 import com.example.model.AppSettings
 import com.example.model.GameMode
@@ -147,6 +149,7 @@ fun HomeScreen(
     var modeInfoDialog by remember { mutableStateOf<GameMode?>(null) }
 
     val isEn = settings.languageCode == "en"
+    val uiSound = LocalUiSound.current
 
     modeInfoDialog?.let { m ->
         AlertDialog(
@@ -265,7 +268,10 @@ fun HomeScreen(
                                 .clip(CircleShape)
                                 .background(PureWhite.copy(alpha = 0.1f))
                                 .border(1.dp, PureWhite.copy(alpha = 0.18f), CircleShape)
-                                .clickable(onClick = onToggleSound)
+                                .clickable {
+                                    uiSound.play(UiSoundType.TOGGLE, force = !settings.soundEffects)
+                                    onToggleSound()
+                                }
                                 .testTag("sound_toggle_chip"),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -549,7 +555,10 @@ fun HomeScreen(
                                         tint = MutedSlate,
                                         modifier = Modifier
                                             .size(18.dp)
-                                            .clickable { modeInfoDialog = mode },
+                                            .clickable {
+                                                uiSound.play(UiSoundType.TAP)
+                                                modeInfoDialog = mode
+                                            },
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
@@ -647,6 +656,7 @@ fun HomeScreen(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Brush.linearGradient(listOf(ElectricCyan, SkyGlow)))
                                 .clickable {
+                                    uiSound.play(UiSoundType.PRIMARY)
                                     if (newPlayerName.isNotBlank()) {
                                         onAddPlayer(newPlayerName)
                                         newPlayerName = ""
@@ -704,7 +714,13 @@ fun HomeScreen(
                                     }
                                 }
                                 if (players.size > 3) {
-                                    IconButton(onClick = { onRemovePlayer(player.id) }, modifier = Modifier.size(34.dp)) {
+                                    IconButton(
+                                        onClick = {
+                                            uiSound.play(UiSoundType.BACK)
+                                            onRemovePlayer(player.id)
+                                        },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
                                             contentDescription = if (isEn) "Remove ${player.name}" else "حذف ${player.name}",

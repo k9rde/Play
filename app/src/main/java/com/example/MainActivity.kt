@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +65,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundEngine
+import com.example.audio.UiSoundType
 import com.example.audio.VoiceRoomEngine
 import com.example.data.AuthResult
 import com.example.data.FirestoreMultiplayerRepository
@@ -154,6 +158,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val uiSoundEngine = remember { UiSoundEngine(applicationContext) }
+            LaunchedEffect(settings.soundEffects) {
+                uiSoundEngine.isEnabled = settings.soundEffects
+            }
+            DisposableEffect(uiSoundEngine) {
+                onDispose { uiSoundEngine.release() }
+            }
+
             BarraAlSalfahTheme(
                 glassConfig = GlassVisualConfig(
                     transparency = settings.glassTransparency,
@@ -162,7 +174,8 @@ class MainActivity : ComponentActivity() {
                 ),
                 forceRtl = if (isEn) false else settings.forceRtl,
             ) {
-                LiquidGlassBackground {
+                CompositionLocalProvider(LocalUiSound provides uiSoundEngine) {
+                    LiquidGlassBackground {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (signedInUser != null) {
                             val user = signedInUser!!
@@ -409,6 +422,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -691,12 +705,16 @@ private fun FloatingGlassBottomBar(
         NavTab.entries.forEach { tab ->
             val selected = tab == activeTab
             val label = if (isEn) tab.labelEn else tab.labelAr
+            val uiSound = LocalUiSound.current
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(20.dp))
                     .background(if (selected) ElectricCyan.copy(alpha = 0.2f) else Color.Transparent)
-                    .clickable { onSelectTab(tab) }
+                    .clickable {
+                        uiSound.play(UiSoundType.TOGGLE)
+                        onSelectTab(tab)
+                    }
                     .padding(vertical = 8.dp)
                     .testTag("nav_tab_${tab.route}"),
                 horizontalAlignment = Alignment.CenterHorizontally,

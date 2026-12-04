@@ -76,6 +76,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.data.localizedTitle
 import com.example.model.GameMode
 import com.example.model.OnlinePlayer
@@ -147,6 +149,7 @@ fun OnlineLobbyScreen(
     var showChatModal by remember { mutableStateOf(false) }
     var infoPopupText by remember { mutableStateOf<Pair<String, String>?>(null) }
     var copiedNotice by remember { mutableStateOf(false) }
+    val uiSound = LocalUiSound.current
 
     BackHandler { onLeaveRoom() }
 
@@ -336,7 +339,10 @@ fun OnlineLobbyScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { settingsExpanded = !settingsExpanded },
+                            .clickable {
+                                uiSound.play(UiSoundType.TOGGLE)
+                                settingsExpanded = !settingsExpanded
+                            },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -394,6 +400,7 @@ fun OnlineLobbyScreen(
                                     checked = room.tvDisplayMode,
                                     enabled = isHost,
                                     onCheckedChange = { checked ->
+                                        uiSound.play(UiSoundType.TOGGLE)
                                         onUpdateSettings(
                                             room.mode,
                                             room.totalRounds,
@@ -462,6 +469,7 @@ fun OnlineLobbyScreen(
                                     IconButton(
                                         enabled = isHost && room.totalRounds > 1,
                                         onClick = {
+                                            uiSound.play(UiSoundType.TAP)
                                             onUpdateSettings(
                                                 room.mode,
                                                 (room.totalRounds - 1).coerceAtLeast(1),
@@ -487,6 +495,7 @@ fun OnlineLobbyScreen(
                                     IconButton(
                                         enabled = isHost && room.totalRounds < 10,
                                         onClick = {
+                                            uiSound.play(UiSoundType.TAP)
                                             onUpdateSettings(
                                                 room.mode,
                                                 (room.totalRounds + 1).coerceAtMost(10),
@@ -582,6 +591,7 @@ fun OnlineLobbyScreen(
                                     checked = room.multipleOutsiders,
                                     enabled = isHost,
                                     onCheckedChange = { checked ->
+                                        uiSound.play(UiSoundType.TOGGLE)
                                         onUpdateSettings(
                                             room.mode,
                                             room.totalRounds,
@@ -626,6 +636,7 @@ fun OnlineLobbyScreen(
                                     checked = room.micEnabled,
                                     enabled = isHost,
                                     onCheckedChange = { checked ->
+                                        uiSound.play(UiSoundType.TOGGLE)
                                         onUpdateSettings(
                                             room.mode,
                                             room.totalRounds,
@@ -655,6 +666,7 @@ fun OnlineLobbyScreen(
                                     checked = room.chatEnabled,
                                     enabled = isHost,
                                     onCheckedChange = { checked ->
+                                        uiSound.play(UiSoundType.TOGGLE)
                                         onUpdateSettings(
                                             room.mode,
                                             room.totalRounds,
@@ -802,7 +814,10 @@ fun OnlineLobbyScreen(
         // Floating Chat FAB
         if (room.chatEnabled) {
             FloatingActionButton(
-                onClick = { showChatModal = true },
+                onClick = {
+                    uiSound.play(UiSoundType.TAP)
+                    showChatModal = true
+                },
                 containerColor = ElectricCyan,
                 contentColor = DeepNavy,
                 modifier = Modifier
@@ -919,6 +934,7 @@ fun RoomChatOverlay(
     onDismiss: () -> Unit,
 ) {
     var draft by remember { mutableStateOf("") }
+    val uiSound = LocalUiSound.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -945,7 +961,10 @@ fun RoomChatOverlay(
                     style = MaterialTheme.typography.titleLarge,
                     color = PureWhite,
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = {
+                    uiSound.play(UiSoundType.BACK)
+                    onDismiss()
+                }) {
                     Icon(Icons.Rounded.Close, contentDescription = if (isEn) "Close chat" else "إغلاق الدردشة", tint = SoftIce)
                 }
             }
@@ -1001,6 +1020,7 @@ fun RoomChatOverlay(
                 IconButton(
                     onClick = {
                         if (draft.isNotBlank()) {
+                            uiSound.play(UiSoundType.PRIMARY)
                             onSend(draft)
                             draft = ""
                         }

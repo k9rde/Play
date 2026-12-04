@@ -67,6 +67,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.model.GameMode
 import com.example.model.OnlinePlayer
 import com.example.model.OnlineRoom
@@ -133,6 +135,7 @@ fun OnlineGameplayScreen(
     val me = players.firstOrNull { it.uid == myUid }
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showChat by remember { mutableStateOf(false) }
+    val uiSound = LocalUiSound.current
 
     BackHandler { showLeaveDialog = true }
 
@@ -186,7 +189,10 @@ fun OnlineGameplayScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    onClick = { showLeaveDialog = true },
+                    onClick = {
+                        uiSound.play(UiSoundType.BACK)
+                        showLeaveDialog = true
+                    },
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
@@ -329,7 +335,10 @@ fun OnlineGameplayScreen(
 
         if (room.chatEnabled) {
             FloatingActionButton(
-                onClick = { showChat = true },
+                onClick = {
+                    uiSound.play(UiSoundType.TAP)
+                    showChat = true
+                },
                 containerColor = ElectricCyan,
                 contentColor = DeepNavy,
                 modifier = Modifier
@@ -639,8 +648,12 @@ private fun OnlineDrawingPhase(
                     style = MaterialTheme.typography.titleMedium,
                     color = if (isMyTurn) NeonTeal else PureWhite,
                 )
+                val uiSound = LocalUiSound.current
                 if (isMyTurn) {
-                    IconButton(onClick = onUndoStroke) {
+                    IconButton(onClick = {
+                        uiSound.play(UiSoundType.BACK)
+                        onUndoStroke()
+                    }) {
                         Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = if (isEn) "Undo" else "تراجع", tint = SoftIce)
                     }
                 }
@@ -714,6 +727,7 @@ private fun OnlineDrawingPhase(
         }
 
         if (isMyTurn) {
+            val uiSound = LocalUiSound.current
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 inkColors.forEach { color ->
                     val raw = color.value.toLong()
@@ -723,7 +737,10 @@ private fun OnlineDrawingPhase(
                             .clip(CircleShape)
                             .background(color)
                             .border(if (raw == selectedColor) 3.dp else 1.dp, PureWhite, CircleShape)
-                            .clickable { selectedColor = raw }
+                            .clickable {
+                                uiSound.play(UiSoundType.TOGGLE)
+                                selectedColor = raw
+                            }
                     )
                 }
             }

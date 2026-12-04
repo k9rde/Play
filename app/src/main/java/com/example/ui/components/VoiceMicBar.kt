@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.audio.LocalUiSound
+import com.example.audio.UiSoundType
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.ElectricCyan
@@ -78,6 +80,7 @@ fun VoiceMicBar(
 ) {
     if (!micEnabledInRoom) return
 
+    val uiSound = LocalUiSound.current
     var pendingLiveAfterPerm by remember { mutableStateOf(false) }
     var permissionDeniedNote by remember { mutableStateOf(false) }
 
@@ -234,6 +237,7 @@ fun VoiceMicBar(
                         RoundedCornerShape(14.dp),
                     )
                     .clickable {
+                        uiSound.play(UiSoundType.TOGGLE)
                         if (!hasPermission) {
                             pendingLiveAfterPerm = true
                             micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -261,7 +265,10 @@ fun VoiceMicBar(
 
             // Speaker Mute Button
             IconButton(
-                onClick = onToggleSpeakerMute,
+                onClick = {
+                    uiSound.play(UiSoundType.TOGGLE)
+                    onToggleSpeakerMute()
+                },
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
