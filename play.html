@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>برا السالفة • العب مباشرة من المتصفح</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-navy: #050a18;
+      --bg-teal: #0b2239;
+      --cyan: #38bdf8;
+      --sky: #0ea5e9;
+      --teal: #2dd4bf;
+      --violet: #a855f7;
+      --amber: #fbbf24;
+      --rose: #f43f5e;
+      --white: #ffffff;
+      --slate: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      color: var(--white);
+      min-height: 100vh;
+      background: radial-gradient(circle at 85% 12%, rgba(56,189,248,.22), transparent 38%),
+                  radial-gradient(circle at 12% 55%, rgba(168,85,247,.18), transparent 40%),
+                  radial-gradient(circle at 80% 88%, rgba(45,212,191,.18), transparent 36%),
+                  linear-gradient(160deg, var(--bg-navy) 0%, #0a1428 50%, var(--bg-teal) 100%);
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 40px;
+    }
+    .app-container {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(12, 22, 44, 0.62);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 30px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 14px;
+    }
+    .logo-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-title img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      object-fit: cover;
+    }
+    .logo-title h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    .apk-link {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.2s;
+    }
+    .apk-link:hover { background: rgba(56, 189, 248, 0.28); }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: linear-gradient(90deg, var(--cyan), var(--sky));
+      color: #050a18;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: none;
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 12px 16px;
+      color: var(--white);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--cyan); }
+
+    .players-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .player-chip {
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .player-chip button {
+      background: none;
+      border: none;
+      color: var(--rose);
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .cat-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 12px;
+      border-radius: 16px;
+      text-align: right;
+      color: var(--white);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cat-btn.selected {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+    }
+    .cat-btn h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 2px; }
+    .cat-btn span { font-size: 0.78rem; color: var(--slate); }
+
+    .game-box {
+      text-align: center;
+      padding: 24px 16px;
+    }
+    .word-reveal-box {
+      background: rgba(0, 0, 0, 0.4);
+      border: 2px dashed var(--cyan);
+      border-radius: 20px;
+      padding: 24px;
+      margin: 16px 0;
+    }
+    .secret-word {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--amber);
+      margin: 10px 0;
+    }
+    .role-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+    .role-insider { background: rgba(45, 212, 191, 0.2); color: var(--teal); border: 1px solid var(--teal); }
+    .role-outsider { background: rgba(244, 63, 94, 0.2); color: var(--rose); border: 1px solid var(--rose); }
+
+    .timer-display {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--cyan);
+      margin: 14px 0;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--slate);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 14px;
+    }
+    .contact-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 10px;
+    }
+    .contact-row a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <div class="logo-title">
+        <img src="app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg" alt="برا السالفة" />
+        <h1>برا السالفة • نسخة المتصفح</h1>
+      </div>
+      <a class="apk-link" href="https://k9rde.github.io/Play/barra-alsalfah.apk" download>تحميل APK</a>
+    </header>
+
+    <!-- SETUP SCREEN -->
+    <div id="screenSetup" class="card">
+      <div class="card-title">إعداد اللاعبين (3 لاعبين فأكثر)</div>
+      <div class="input-row">
+        <input type="text" id="playerNameInput" placeholder="اكتب اسم اللاعب..." />
+        <button class="btn" style="width: auto; padding: 12px 20px;" onclick="addPlayer()">إضافة</button>
+      </div>
+      <div id="playersList" class="players-list"></div>
+
+      <div class="card-title" style="margin-top: 16px;">اختر باقة الكلمات (القسم)</div>
+      <div class="categories-grid" id="categoriesGrid"></div>
+
+      <button class="btn" id="startBtn" onclick="startRound()" disabled style="opacity: 0.5;">ابدأ الجولة الآن</button>
+    </div>
+
+    <!-- ROLE REVEAL SCREEN -->
+    <div id="screenReveal" class="card" style="display: none;">
+      <div class="card-title" id="revealTitle">كشف دور اللاعب</div>
+      <div class="game-box">
+        <div id="passPhoneNotice" style="font-size: 1.1rem; margin-bottom: 14px; color: var(--amber);">أعطِ الجوال إلى: <span id="currentPeekPlayer" style="font-weight: 800; color: #fff;"></span></div>
+        <div id="revealContent" style="display: none;">
+          <div id="roleBadgeContainer"></div>
+          <div class="word-reveal-box">
+            <div style="font-size: 0.85rem; color: var(--slate);">سالفة الجولة أو الكلمة السرية:</div>
+            <div class="secret-word" id="displaySecretWord"></div>
+            <div id="promptText" style="font-size: 0.9rem; color: #cbd5e1;"></div>
+          </div>
+        </div>
+        <button class="btn btn-secondary" id="revealToggleBtn" onclick="togglePeek()" style="margin-bottom: 12px;">اضغط هنا لرؤية دورك (اضغط مطولاً أو انقر)</button>
+        <button class="btn" id="nextPeekBtn" onclick="nextPeek()" style="display: none;">تم، أعطِ الجوال للاعب التالي</button>
+      </div>
+    </div>
+
+    <!-- DISCUSSION SCREEN -->
+    <div id="screenDiscussion" class="card" style="display: none;">
+      <div class="card-title">رحلة النقاش وطرح الأسئلة</div>
+      <div class="game-box">
+        <div style="font-size: 1rem; color: var(--slate);">سؤال النقاش الحالي:</div>
+        <div id="discussionQuestion" style="font-size: 1.2rem; font-weight: 700; color: var(--cyan); margin: 12px 0;"></div>
+        <div class="timer-display" id="timerDisplay">01:00</div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" onclick="adjustTimer(-15)">-15 ثانية</button>
+          <button class="btn" onclick="goToVoting()">الانتقال للتصويت والتخمين</button>
+          <button class="btn btn-secondary" onclick="adjustTimer(15)">+15 ثانية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOTING / RESULT SCREEN -->
+    <div id="screenResult" class="card" style="display: none;">
+      <div class="card-title">نتيجة الجولة</div>
+      <div class="game-box">
+        <div id="resultSummary" style="font-size: 1.1rem; line-height: 1.6; margin-bottom: 16px;"></div>
+        <button class="btn" onclick="resetToSetup()">لعب جولة جديدة</button>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div>برا السالفة • الإصدار 1.2.3 • Liquid Glass Web Edition</div>
+      <div class="contact-row">
+        <a href="https://wa.me/9647746088000" target="_blank">واتساب: +9647746088000</a>
+        <a href="https://instagram.com/0nusn" target="_blank">إنستغرام: @0nusn</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const categories = [
+      { id: 'objects', title: 'أشياء وممتلكات', words: ['ساعة يد', 'ثلاجة', 'مكيف هواء', 'سجادة', 'مظلة', 'عطر', 'نظارة شمسية', 'مصباح يدوي'], starter: 'كم مرة تستخدم هذا الشيء في يومك؟' },
+      { id: 'food', title: 'أكلات ومشروبات', words: ['كبسة لحم', 'شاي لومي', 'بریاني', 'فلافل عراقية', 'قهوة عربية', 'تشريب', 'بقلاوة', 'كنافة'], starter: 'ما هو المكون الرئيسي في هذا الطبق؟' },
+      { id: 'animals', title: 'حيوانات وطبيعة', words: ['صقر', 'جمل', 'ذيب', 'نمر', 'غزال', 'أدبي', 'فهد', 'طاووس'], starter: 'أين تعيش عادة وما هي بيئتها؟' },
+      { id: 'adventure', title: 'أماكن ومغامرات', words: ['مطار بغداد', 'سوق الحلة', 'قلعة اربيل', 'نهر دجلة', 'حديقة الزوراء', 'برج بابل', 'شارع المتنبي'], starter: 'متى كانت آخر مرة زرت فيها هذا المكان؟' }
+    ];
+
+    let players = ['عبدالكريم', 'أحمد', 'محمد', 'علي'];
+    let selectedCat = categories[0];
+    let gameState = {
+      currentPeekIndex: 0,
+      secretWord: '',
+      outsiderUid: '',
+      isPeeked: false,
+      timerSeconds: 60,
+      timerInterval: null,
+      question: ''
+    };
+
+    function renderPlayers() {
+      const container = document.getElementById('playersList');
+      container.innerHTML = players.map((p, idx) => `
+        <div class="player-chip">
+          <span>${p}</span>
+          ${players.length > 3 ? `<button onclick="removePlayer(${idx})">×</button>` : ''}
+        </div>
+      `).join('');
+      document.getElementById('startBtn').disabled = players.length < 3;
+      document.getElementById('startBtn').style.opacity = players.length < 3 ? '0.5' : '1';
+    }
+
+    function addPlayer() {
+      const input = document.getElementById('playerNameInput');
+      const name = input.value.trim();
+      if (name && players.length < 20) {
+        players.push(name);
+        input.value = '';
+        renderPlayers();
+      }
+    }
+
+    function removePlayer(idx) {
+      if (players.length > 3) {
+        players.splice(idx, 1);
+        renderPlayers();
+      }
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById('categoriesGrid');
+      grid.innerHTML = categories.map(cat => `
+        <div class="cat-btn ${selectedCat.id === cat.id ? 'selected' : ''}" onclick="selectCategory('${cat.id}')">
+          <h3>${cat.title}</h3>
+          <span>${cat.words.length} كلمات</span>
+        </div>
+      `).join('');
+    }
+
+    function selectCategory(id) {
+      selectedCat = categories.find(c => c.id === id);
+      renderCategories();
+    }
+
+    function startRound() {
+      gameState.currentPeekIndex = 0;
+      gameState.secretWord = selectedCat.words[Math.floor(Math.random() * selectedCat.words.length)];
+      gameState.outsiderUid = players[Math.floor(Math.random() * players.length)];
+      gameState.question = selectedCat.starter;
+
+      document.getElementById('screenSetup').style.display = 'none';
+      document.getElementById('screenReveal').style.display = 'block';
+      showPeekScreen();
+    }
+
+    function showPeekScreen() {
+      const player = players[gameState.currentPeekIndex];
+      document.getElementById('currentPeekPlayer').textContent = player;
+      document.getElementById('revealContent').style.display = 'none';
+      document.getElementById('revealToggleBtn').style.display = 'block';
+      document.getElementById('nextPeekBtn').style.display = 'none';
+      gameState.isPeeked = false;
+    }
+
+    function togglePeek() {
+      const isOutsider = players[gameState.currentPeekIndex] === gameState.outsiderUid;
+      const badgeContainer = document.getElementById('roleBadgeContainer');
+      const secretWordElem = document.getElementById('displaySecretWord');
+      const promptElem = document.getElementById('promptText');
+
+      if (isOutsider) {
+        badgeContainer.innerHTML = `<span class="role-badge role-outsider">أنت «برا السالفة» (المخادع)!</span>`;
+        secretWordElem.textContent = '??? (لا تعرف الكلمة)';
+        promptElem.textContent = 'حاول مجاراة اللاعبين واكتشاف الكلمة بدون أن يتم كشفك!';
+      } else {
+        badgeContainer.innerHTML = `<span class="role-badge role-insider">أنت من أهل السالفة (مشارك)</span>`;
+        secretWordElem.textContent = gameState.secretWord;
+        promptElem.textContent = `القسم: ${selectedCat.title}`;
+      }
+
+      document.getElementById('revealContent').style.display = 'block';
+      document.getElementById('revealToggleBtn').style.display = 'none';
+      document.getElementById('nextPeekBtn').style.display = 'block';
+    }
+
+    function nextPeek() {
+      gameState.currentPeekIndex++;
+      if (gameState.currentPeekIndex < players.length) {
+        showPeekScreen();
+      } else {
+        startDiscussionPhase();
+      }
+    }
+
+    function startDiscussionPhase() {
+      document.getElementById('screenReveal').style.display = 'none';
+      document.getElementById('screenDiscussion').style.display = 'block';
+      document.getElementById('discussionQuestion').textContent = gameState.question;
+      gameState.timerSeconds = 60;
+      updateTimerDisplay();
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      gameState.timerInterval = setInterval(() => {
+        if (gameState.timerSeconds > 0) {
+          gameState.timerSeconds--;
+          updateTimerDisplay();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = Math.floor(gameState.timerSeconds / 60).toString().padStart(2, '0');
+      const s = (gameState.timerSeconds % 60).toString().padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    }
+
+    function adjustTimer(sec) {
+      gameState.timerSeconds = Math.max(10, gameState.timerSeconds + sec);
+      updateTimerDisplay();
+    }
+
+    function goToVoting() {
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      document.getElementById('screenDiscussion').style.display = 'none';
+      document.getElementById('screenResult').style.display = 'block';
+
+      const outsider = gameState.outsiderUid;
+      document.getElementById('resultSummary').innerHTML = `
+        انتهت الجولة!<br><br>
+        الكلمة السرية كانت: <strong style="color: var(--amber);">${gameState.secretWord}</strong><br>
+        الشخص الذي كان «برا السالفة» هو: <strong style="color: var(--rose); font-size: 1.2rem;">${outsider}</strong><br><br>
+        هل استطاع اكتشاف السالفة أم تم كشفه؟
+      `;
+    }
+
+    function resetToSetup() {
+      document.getElementById('screenResult').style.display = 'none';
+      document.getElementById('screenSetup').style.display = 'block';
+    }
+
+    renderPlayers();
+    renderCategories();
+  </script>
+</body>
+</html>
