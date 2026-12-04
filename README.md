@@ -2,10 +2,10 @@
   <img src="app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg" width="110" style="border-radius: 24px;" alt="أيقونة برا السالفة" />
   <h1>برا السالفة (Barra Al-Salfah)</h1>
   <p>
-    <img src="https://img.shields.io/badge/Version-v1.2.0-38BDF8?style=for-the-badge" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v1.2.1-38BDF8?style=for-the-badge" alt="Version" />
     <img src="https://img.shields.io/badge/Android-7.0%2B-2DD4BF?style=for-the-badge" alt="Android 7.0+" />
     <img src="https://img.shields.io/badge/Refresh%20Rate-120Hz%20Smooth-A855F7?style=for-the-badge" alt="120Hz Smooth" />
-    <a href="https://k9rde.github.io/Play/?v=1.2.0">
+    <a href="https://k9rde.github.io/Play/?v=1.2.1">
       <img src="https://img.shields.io/badge/Download-APK%20Release-0EA5E9?style=for-the-badge" alt="Download APK" />
     </a>
   </p>
@@ -15,7 +15,7 @@
 
 **برا السالفة** هي لعبة جماعية ترفيهية للجمعات العائلية وطلعات الأصحاب مبنية بتصميم **Liquid Glass** فائق السلاسة (**120Hz**) على نظام أندرويد. تدعم اللعب الأونلاين بغرف خاصة برمز من 4 خانات، ماسح باركود QR بالكاميرا، فتح تلقائي للروابط، دردشة صوتية حية (المايك)، ودعم اللعب المحلي على نفس الجوال — مع فتح جميع مزايا **VIP مجاناً بالكامل**.
 
-- **صفحة التحميل الرسمية:** [https://k9rde.github.io/Play/?v=1.2.0](https://k9rde.github.io/Play/?v=1.2.0)
+- **صفحة التحميل الرسمية:** [https://k9rde.github.io/Play/?v=1.2.1](https://k9rde.github.io/Play/?v=1.2.1)
 - **الرابط المباشر لملف APK:** [https://k9rde.github.io/Play/barra-alsalfah.apk](https://k9rde.github.io/Play/barra-alsalfah.apk)
 
 ---

@@ -59,8 +59,12 @@ class FirestoreMultiplayerRepository(context: Context) {
         appContext.getSharedPreferences("salfah_host_round_secrets", Context.MODE_PRIVATE)
     }
 
-    private fun isFirebaseReady(): Boolean =
-        runCatching { FirebaseApp.getApps(appContext).isNotEmpty() }.getOrDefault(false)
+    private fun isFirebaseReady(): Boolean = runCatching {
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            FirebaseApp.initializeApp(appContext)
+        }
+        FirebaseApp.getApps(appContext).isNotEmpty()
+    }.getOrDefault(false)
 
     private val authOrNull: FirebaseAuth?
         get() = if (isFirebaseReady()) runCatching { FirebaseAuth.getInstance() }.getOrNull() else null
