@@ -69,7 +69,7 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     private val firestore: FirebaseFirestore
         get() = firestoreOrNull ?: throw IllegalStateException(
-            "خدمة الغرف الأونلاين غير مفعلة في هذا البناء لعدم تضمين google-services.json."
+            "ميزة الغرف الأونلاين غير مفعّلة في هذه النسخة."
         )
 
     private fun resolveWebClientId(): String? {
@@ -134,10 +134,10 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     suspend fun signInWithGoogle(activityContext: Context): AuthResult {
         val firebaseAuth = authOrNull ?: return AuthResult.Error(
-            "خدمة Firebase غير مفعلة في هذا البناء (تأكد من إعداد google-services.json)."
+            "ميزة الغرف الأونلاين غير مفعّلة في هذه النسخة. استخدم النسخة الكاملة من AI Studio أو أضف إعدادات Firebase في GitHub، ويمكنك اللعب محلياً الآن."
         )
         val serverClientId = resolveWebClientId() ?: return AuthResult.Error(
-            "إعداد تسجيل دخول Google غير متوفر في هذا البناء (default_web_client_id مفقود)."
+            "إعدادات تسجيل الدخول بحساب Google غير مفعّلة في هذه النسخة."
         )
         return try {
             val option = GetSignInWithGoogleOption.Builder(serverClientId).build()
