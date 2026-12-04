@@ -1,0 +1,171 @@
+{
+  "databaseId": "ai-studio-android-barrahal-4876d36b-4a65-421d-bcee-522c24c9c0e6",
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile storing nickname, last joined room code for quick rejoin, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "lastRoomCode": { "type": "string" },
+        "soundEnabled": { "type": "boolean" },
+        "languageCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "lastRoomCode", "soundEnabled", "languageCode", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Online multiplayer Barra Al-Salfah game room keyed by 4-character alphanumeric room code.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "memberUids": { "type": "array", "items": { "type": "string" } },
+        "mode": { "type": "string", "enum": ["CLASSIC", "ANSWERS", "DRAWING"] },
+        "totalRounds": { "type": "integer" },
+        "currentRound": { "type": "integer" },
+        "selectedCategoryIds": { "type": "array", "items": { "type": "string" } },
+        "multipleOutsiders": { "type": "boolean" },
+        "tvDisplayMode": { "type": "boolean" },
+        "chatEnabled": { "type": "boolean" },
+        "micEnabled": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["LOBBY", "ROLE_REVEAL", "IN_GAME", "BOARD_REVIEW", "VOTING", "REVEAL_OUTSIDER", "OUTSIDER_GUESS", "ROUND_SUMMARY", "MATCH_OVER"]
+        },
+        "currentCategoryId": { "type": "string" },
+        "questionText": { "type": "string" },
+        "insiderPrompt": { "type": "string" },
+        "outsiderPrompt": { "type": "string" },
+        "currentTurnUid": { "type": "string" },
+        "revealedSecretWord": { "type": "string" },
+        "outsiderUids": { "type": "array", "items": { "type": "string" } },
+        "guessOptions": { "type": "array", "items": { "type": "string" } },
+        "outsiderGuess": { "type": "string" },
+        "mostVotedUids": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode", "hostUid", "memberUids", "mode", "totalRounds", "currentRound",
+        "selectedCategoryIds", "multipleOutsiders", "tvDisplayMode", "chatEnabled", "micEnabled",
+        "status", "currentCategoryId", "questionText", "insiderPrompt", "outsiderPrompt",
+        "currentTurnUid", "revealedSecretWord", "outsiderUids", "guessOptions",
+        "outsiderGuess", "mostVotedUids", "createdAt", "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Participant document inside an online room tracking score, answers, readiness, and votes.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "name": { "type": "string" },
+        "score": { "type": "integer" },
+        "lastDelta": { "type": "integer" },
+        "lastReason": { "type": "string" },
+        "colorIndex": { "type": "integer" },
+        "isReady": { "type": "boolean" },
+        "answer": { "type": "string" },
+        "voteTargetUid": { "type": "string" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "roomCode", "name", "score", "lastDelta", "lastReason", "colorIndex", "isReady", "answer", "voteTargetUid", "joinedAt", "updatedAt"]
+    },
+    "PlayerSecretRole": {
+      "title": "PlayerSecretRole",
+      "description": "Private role card readable only by the target player so other players cannot inspect secret words.",
+      "type": "object",
+      "properties": {
+        "playerUid": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "isOutsider": { "type": "boolean" },
+        "categoryTitle": { "type": "string" },
+        "secretWord": { "type": "string" },
+        "promptText": { "type": "string" },
+        "roundNumber": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerUid", "roomCode", "isOutsider", "categoryTitle", "secretWord", "promptText", "roundNumber", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time text chat message inside a game room.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "DrawingStroke": {
+      "title": "DrawingStroke",
+      "description": "Collaborative drawing canvas stroke in online Drawing mode.",
+      "type": "object",
+      "properties": {
+        "strokeId": { "type": "string" },
+        "playerUid": { "type": "string" },
+        "playerName": { "type": "string" },
+        "colorArgb": { "type": "integer" },
+        "pointsX": { "type": "array", "items": { "type": "number" } },
+        "pointsY": { "type": "array", "items": { "type": "number" } },
+        "roundNumber": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["strokeId", "playerUid", "playerName", "colorArgb", "pointsX", "pointsY", "roundNumber", "createdAt"]
+    },
+    "VoiceClip": {
+      "title": "VoiceClip",
+      "description": "Low-latency IMA-ADPCM compressed voice chat packet shared among room members.",
+      "type": "object",
+      "properties": {
+        "clipId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "audioB64": { "type": "string" },
+        "sampleRate": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clipId", "senderUid", "senderName", "audioB64", "sampleRate", "durationMs", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and quick-rejoin state."
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Online game room state keyed by 4-character alphanumeric code."
+    },
+    "/rooms/{roomCode}/players/{playerUid}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Players joined in the room."
+    },
+    "/rooms/{roomCode}/secrets/{playerUid}": {
+      "schema": { "$ref": "#/entities/PlayerSecretRole" },
+      "description": "Per-player private role card (zero-leak)."
+    },
+    "/rooms/{roomCode}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "In-room chat messages."
+    },
+    "/rooms/{roomCode}/strokes/{strokeId}": {
+      "schema": { "$ref": "#/entities/DrawingStroke" },
+      "description": "Collaborative drawing strokes for Drawing mode."
+    },
+    "/rooms/{roomCode}/voiceClips/{clipId}": {
+      "schema": { "$ref": "#/entities/VoiceClip" },
+      "description": "Real-time compressed voice chat clips for room members."
+    }
+  }
+}

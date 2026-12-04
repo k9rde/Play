@@ -25,24 +25,37 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.MeetingRoom
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.QuestionAnswer
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,11 +69,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.localizedTitle
 import com.example.model.AppSettings
 import com.example.model.GameMode
 import com.example.model.Player
@@ -68,11 +82,13 @@ import com.example.model.SalfahCategory
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassChip
 import com.example.ui.components.LiquidGlassPrimaryButton
+import com.example.ui.components.LiquidGlassSecondaryButton
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldSuccess
+import com.example.ui.theme.MidnightOcean
 import com.example.ui.theme.MutedSlate
 import com.example.ui.theme.NeonTeal
 import com.example.ui.theme.PureWhite
@@ -80,6 +96,7 @@ import com.example.ui.theme.RoseImposter
 import com.example.ui.theme.SkyGlow
 import com.example.ui.theme.SoftIce
 import com.example.ui.theme.VioletAura
+import com.google.firebase.auth.FirebaseUser
 
 val playerAvatarColors = listOf(
     ElectricCyan,
@@ -99,6 +116,22 @@ fun HomeScreen(
     selectedMode: GameMode,
     selectedCategoryId: String,
     settings: AppSettings,
+    signedInUser: FirebaseUser?,
+    lastRoomCode: String,
+    onlineBusy: Boolean,
+    onlineError: String?,
+    authMessage: String?,
+    onNicknameChange: (String) -> Unit,
+    onToggleSound: () -> Unit,
+    onToggleLanguage: () -> Unit,
+    onSignInGoogle: () -> Unit,
+    onSignOutGoogle: () -> Unit,
+    onCreateOnlineRoom: () -> Unit,
+    onJoinOnlineRoom: (String) -> Unit,
+    onRejoinLastRoom: () -> Unit,
+    onOpenQrScanner: () -> Unit,
+    onOpenVipPerks: () -> Unit,
+    onDismissMessages: () -> Unit,
     onSelectMode: (GameMode) -> Unit,
     onSelectCategory: (String) -> Unit,
     onAddPlayer: (String) -> Unit,
@@ -109,6 +142,103 @@ fun HomeScreen(
     onOpenUpdateModal: () -> Unit,
 ) {
     var newPlayerName by remember { mutableStateOf("") }
+    var showJoinDialog by remember { mutableStateOf(false) }
+    var joinCodeInput by remember { mutableStateOf("") }
+    var modeInfoDialog by remember { mutableStateOf<GameMode?>(null) }
+
+    val isEn = settings.languageCode == "en"
+
+    modeInfoDialog?.let { m ->
+        AlertDialog(
+            onDismissRequest = { modeInfoDialog = null },
+            containerColor = MidnightOcean,
+            title = { Text(if (isEn) m.titleEn else m.titleAr, color = PureWhite) },
+            text = { Text(if (isEn) m.infoDetailsEn else m.infoDetailsAr, color = SoftIce) },
+            confirmButton = {
+                TextButton(onClick = { modeInfoDialog = null }) {
+                    Text(if (isEn) "Got it" else "فهمت", color = ElectricCyan)
+                }
+            },
+        )
+    }
+
+    if (showJoinDialog) {
+        AlertDialog(
+            onDismissRequest = { showJoinDialog = false },
+            containerColor = MidnightOcean,
+            title = { Text(if (isEn) "Join Room" else "انضم لغرفة", color = PureWhite) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (isEn) "Enter the 4-character room code:" else "اكتب رمز الغرفة المكون من 4 حروف أو أرقام:",
+                        color = SoftIce,
+                    )
+                    OutlinedTextField(
+                        value = joinCodeInput,
+                        onValueChange = { if (it.length <= 4) joinCodeInput = it.uppercase() },
+                        placeholder = { Text("2YG6", color = MutedSlate) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters,
+                            imeAction = ImeAction.Done,
+                        ),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ElectricCyan,
+                            unfocusedBorderColor = PureWhite.copy(alpha = 0.25f),
+                            focusedTextColor = AmberGold,
+                            unfocusedTextColor = AmberGold,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("join_room_code_input"),
+                    )
+                    LiquidGlassSecondaryButton(
+                        text = if (isEn) "Scan Room QR Code" else "امسح باركود الغرفة بالكاميرا",
+                        icon = Icons.Rounded.QrCodeScanner,
+                        tint = ElectricCyan,
+                        onClick = {
+                            showJoinDialog = false
+                            onOpenQrScanner()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (joinCodeInput.trim().length == 4) {
+                            showJoinDialog = false
+                            onJoinOnlineRoom(joinCodeInput.trim())
+                            joinCodeInput = ""
+                        }
+                    },
+                ) {
+                    Text(if (isEn) "Join" else "دخول", color = AmberGold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJoinDialog = false }) {
+                    Text(if (isEn) "Cancel" else "إلغاء", color = MutedSlate)
+                }
+            },
+        )
+    }
+
+    val alertMsg = onlineError ?: authMessage
+    if (alertMsg != null) {
+        AlertDialog(
+            onDismissRequest = onDismissMessages,
+            containerColor = MidnightOcean,
+            title = { Text(if (isEn) "Notice" else "تنبيه", color = AmberGold) },
+            text = { Text(alertMsg, color = SoftIce) },
+            confirmButton = {
+                TextButton(onClick = onDismissMessages) {
+                    Text(if (isEn) "OK" else "حسناً", color = ElectricCyan)
+                }
+            },
+        )
+    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -118,10 +248,65 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 640.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 106.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Hero Banner Card
+            // Top Bar (Sound, Language, Rejoin, Updates)
+            item(key = "top_utility_bar") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(PureWhite.copy(alpha = 0.1f))
+                                .border(1.dp, PureWhite.copy(alpha = 0.18f), CircleShape)
+                                .clickable(onClick = onToggleSound)
+                                .testTag("sound_toggle_chip"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (settings.soundEffects) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                contentDescription = if (isEn) "Sound" else "الصوت",
+                                tint = ElectricCyan,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        LiquidGlassChip(
+                            text = if (isEn) "العربية" else "English",
+                            icon = Icons.Rounded.Language,
+                            color = VioletAura,
+                            onClick = onToggleLanguage,
+                            modifier = Modifier.testTag("language_toggle_chip"),
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (signedInUser != null && lastRoomCode.isNotBlank()) {
+                            LiquidGlassChip(
+                                text = if (isEn) "Rejoin $lastRoomCode" else "أعد الانضمام",
+                                icon = Icons.Rounded.Replay,
+                                color = AmberGold,
+                                onClick = onRejoinLastRoom,
+                                modifier = Modifier.testTag("rejoin_room_chip"),
+                            )
+                        }
+                        LiquidGlassChip(
+                            text = if (isEn) "Updates" else "التحديثات",
+                            icon = Icons.Rounded.SystemUpdate,
+                            color = ElectricCyan,
+                            onClick = onOpenUpdateModal,
+                            modifier = Modifier.testTag("hero_update_chip"),
+                        )
+                    }
+                }
+            }
+
+            // Hero Banner Card with Free VIP Gift Badge
             item(key = "hero_banner") {
                 LiquidGlassCard(
                     elevated = true,
@@ -131,11 +316,11 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(176.dp)
+                            .height(172.dp)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.img_party_hero_1796321724846),
-                            contentDescription = "خلفية لعبة برا السالفة",
+                            contentDescription = if (isEn) "Barra Al-Salfah game banner" else "خلفية لعبة برا السالفة",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -145,8 +330,8 @@ fun HomeScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(
-                                            DeepNavy.copy(alpha = 0.25f),
-                                            DeepNavy.copy(alpha = 0.88f),
+                                            DeepNavy.copy(alpha = 0.28f),
+                                            DeepNavy.copy(alpha = 0.92f),
                                         )
                                     )
                                 )
@@ -164,27 +349,31 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 LiquidGlassChip(
-                                    text = "120Hz • زجاجي سائل",
+                                    text = if (isEn) "120Hz • Liquid Glass" else "120Hz • زجاجي سائل",
                                     icon = Icons.Rounded.Speed,
                                     color = NeonTeal,
                                 )
                                 LiquidGlassChip(
-                                    text = "التحديثات",
-                                    icon = Icons.Rounded.SystemUpdate,
-                                    color = ElectricCyan,
-                                    onClick = onOpenUpdateModal,
-                                    modifier = Modifier.testTag("hero_update_chip"),
+                                    text = if (isEn) "VIP Perks: FREE" else "مزايا VIP مجاناً",
+                                    icon = Icons.Rounded.CardGiftcard,
+                                    color = AmberGold,
+                                    onClick = onOpenVipPerks,
+                                    modifier = Modifier.testTag("free_vip_gift_chip"),
                                 )
                             }
 
                             Column {
                                 Text(
-                                    text = "برا السالفة",
+                                    text = if (isEn) "Barra Al-Salfah" else "برا السالفة",
                                     style = MaterialTheme.typography.displayLarge,
                                     color = PureWhite,
                                 )
                                 Text(
-                                    text = "جمعتكم أحلى مع 3 أنماط لعب: الكلاسيكي، الأجوبة السرية، والرسم الجماعي!",
+                                    text = if (isEn) {
+                                        "Online rooms with Live Voice Mic, QR invite & 3 game modes!"
+                                    } else {
+                                        "غرف أونلاين مع مايك صوتي مباشر، مسح QR، و3 أنماط لعب!"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = SoftIce.copy(alpha = 0.9f),
                                 )
@@ -194,97 +383,196 @@ fun HomeScreen(
                 }
             }
 
-            // Game Mode Selector
-            item(key = "mode_selector") {
-                SectionHeader(
-                    title = "اختر نمط اللعب",
-                    subtitle = "مستوحاة من أحدث أوضاع اللعب الجماعي",
-                )
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GameMode.entries.forEach { mode ->
-                        val isSelected = mode == selectedMode
-                        val modeColor = when (mode) {
-                            GameMode.CLASSIC -> ElectricCyan
-                            GameMode.ANSWERS -> VioletAura
-                            GameMode.DRAWING -> NeonTeal
+            // Online Multiplayer Hub (Create Room / Join Room / Scan QR / Nickname / Auth)
+            item(key = "online_hub_card") {
+                LiquidGlassCard(elevated = true, accentColor = AmberGold) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.MeetingRoom, contentDescription = null, tint = AmberGold)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (isEn) "Online Rooms" else "اللعب أونلاين (غرف جماعية)",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = PureWhite,
+                            )
                         }
-                        val modeIcon = when (mode) {
-                            GameMode.CLASSIC -> Icons.Rounded.Forum
-                            GameMode.ANSWERS -> Icons.Rounded.QuestionAnswer
-                            GameMode.DRAWING -> Icons.Rounded.Brush
+                        if (signedInUser != null) {
+                            LiquidGlassChip(
+                                text = if (isEn) "Sign out" else "خروج",
+                                icon = Icons.AutoMirrored.Rounded.Logout,
+                                color = MutedSlate,
+                                onClick = onSignOutGoogle,
+                            )
                         }
-                        LiquidGlassCard(
-                            elevated = isSelected,
-                            accentColor = modeColor,
-                            onClick = { onSelectMode(mode) },
-                            contentPadding = PaddingValues(14.dp),
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = settings.nickname,
+                        onValueChange = onNicknameChange,
+                        leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null, tint = ElectricCyan) },
+                        placeholder = {
+                            Text(
+                                text = if (isEn) "Enter your nickname..." else "اكتب اسمك باللعبة...",
+                                color = MutedSlate,
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ElectricCyan,
+                            unfocusedBorderColor = PureWhite.copy(alpha = 0.25f),
+                            focusedTextColor = PureWhite,
+                            unfocusedTextColor = PureWhite,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("nickname_input"),
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    if (signedInUser == null) {
+                        LiquidGlassPrimaryButton(
+                            text = if (isEn) "Sign in with Google for Online Rooms" else "سجل دخولك بـ Google لإنشاء أو دخول غرفة",
+                            icon = Icons.AutoMirrored.Rounded.Login,
+                            accentStart = ElectricCyan,
+                            accentEnd = SkyGlow,
+                            onClick = onSignInGoogle,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("mode_card_${mode.name.lowercase()}")
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(
-                                            1.5.dp,
-                                            modeColor.copy(alpha = 0.85f),
-                                            RoundedCornerShape(24.dp),
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                ),
+                                .testTag("google_signin_button"),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        LiquidGlassSecondaryButton(
+                            text = if (isEn) "Scan Room QR Code" else "امسح باركود الغرفة (QR)",
+                            icon = Icons.Rounded.QrCodeScanner,
+                            tint = NeonTeal,
+                            onClick = onOpenQrScanner,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("scan_qr_button"),
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                            LiquidGlassPrimaryButton(
+                                text = if (isEn) "Create Room" else "انشئ غرفة",
+                                icon = Icons.Rounded.Add,
+                                enabled = !onlineBusy,
+                                accentStart = AmberGold,
+                                accentEnd = Color(0xFFF59E0B),
+                                onClick = onCreateOnlineRoom,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("create_room_button"),
+                            )
+                            LiquidGlassPrimaryButton(
+                                text = if (isEn) "Join Room" else "انضم لغرفة",
+                                icon = Icons.Rounded.GroupAdd,
+                                enabled = !onlineBusy,
+                                accentStart = RoseImposter,
+                                accentEnd = Color(0xFFBE123C),
+                                onClick = { showJoinDialog = true },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("join_room_button"),
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        LiquidGlassSecondaryButton(
+                            text = if (isEn) "Scan Room QR Code (Instant Join)" else "امسح باركود الغرفة بالكاميرا",
+                            icon = Icons.Rounded.QrCodeScanner,
+                            tint = ElectricCyan,
+                            enabled = !onlineBusy,
+                            onClick = onOpenQrScanner,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("scan_qr_button"),
+                        )
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = if (isEn) "Game Modes" else "أنماط اللعب",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SoftIce,
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    // 3 Compact Mode Cards with (i) Info button
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GameMode.entries.forEach { mode ->
+                            val selected = mode == selectedMode
+                            val color = when (mode) {
+                                GameMode.CLASSIC -> ElectricCyan
+                                GameMode.ANSWERS -> VioletAura
+                                GameMode.DRAWING -> NeonTeal
+                            }
+                            val icon = when (mode) {
+                                GameMode.CLASSIC -> Icons.Rounded.Forum
+                                GameMode.ANSWERS -> Icons.Rounded.QuestionAnswer
+                                GameMode.DRAWING -> Icons.Rounded.Brush
+                            }
+                            LiquidGlassCard(
+                                elevated = selected,
+                                accentColor = color,
+                                onClick = { onSelectMode(mode) },
+                                contentPadding = PaddingValues(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("mode_card_${mode.name.lowercase()}")
+                                    .then(
+                                        if (selected) Modifier.border(1.5.dp, color, RoundedCornerShape(24.dp))
+                                        else Modifier
+                                    ),
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(15.dp))
-                                        .background(modeColor.copy(alpha = if (isSelected) 0.28f else 0.14f))
-                                        .border(1.dp, modeColor.copy(alpha = 0.45f), RoundedCornerShape(15.dp)),
-                                    contentAlignment = Alignment.Center,
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                                     Icon(
-                                        imageVector = modeIcon,
-                                        contentDescription = mode.titleAr,
-                                        tint = modeColor,
-                                        modifier = Modifier.size(25.dp),
+                                        imageVector = Icons.Rounded.Info,
+                                        contentDescription = if (isEn) "Details for ${mode.titleEn}" else "تفاصيل ${mode.shortTitleAr}",
+                                        tint = MutedSlate,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clickable { modeInfoDialog = mode },
                                     )
                                 }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Text(
-                                            text = mode.titleAr,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = PureWhite,
-                                        )
-                                        LiquidGlassChip(
-                                            text = mode.badgeAr,
-                                            color = modeColor,
-                                            selected = isSelected,
-                                        )
-                                    }
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = mode.subtitleAr,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = SoftIce.copy(alpha = 0.82f),
-                                    )
-                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = if (isEn) mode.titleEn else mode.shortTitleAr,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = PureWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Players Roster Card
+            // Local Pass-and-Play Players Roster Card
             item(key = "players_card") {
+                SectionHeader(
+                    title = if (isEn) "Pass & Play (Same Device)" else "اللعب المحلي (نفس الجوال)",
+                    subtitle = if (isEn) "Play offline with friends around you" else "مرّر الجوال بين الأصحاب بدون إنترنت",
+                )
+                Spacer(Modifier.height(6.dp))
                 LiquidGlassCard(
                     accentColor = VioletAura,
                     contentPadding = PaddingValues(16.dp),
@@ -295,21 +583,17 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Group,
-                                contentDescription = null,
-                                tint = ElectricCyan,
-                            )
+                            Icon(Icons.Rounded.Group, contentDescription = null, tint = ElectricCyan)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "اللاعبون (${players.size})",
+                                text = if (isEn) "Players (${players.size})" else "اللاعبون (${players.size})",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = PureWhite,
                             )
                         }
                         if (players.any { it.score > 0 }) {
                             LiquidGlassChip(
-                                text = "تصفير النقاط",
+                                text = if (isEn) "Reset Scores" else "تصفير النقاط",
                                 icon = Icons.Rounded.Refresh,
                                 color = AmberGold,
                                 onClick = onResetScores,
@@ -320,7 +604,6 @@ fun HomeScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Add player input row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -331,7 +614,7 @@ fun HomeScreen(
                             onValueChange = { if (it.length <= 18) newPlayerName = it },
                             placeholder = {
                                 Text(
-                                    text = "اكتب اسم لاعب جديد...",
+                                    text = if (isEn) "Add player name..." else "اكتب اسم لاعب جديد...",
                                     color = MutedSlate,
                                 )
                             },
@@ -362,9 +645,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    Brush.linearGradient(listOf(ElectricCyan, SkyGlow))
-                                )
+                                .background(Brush.linearGradient(listOf(ElectricCyan, SkyGlow)))
                                 .clickable {
                                     if (newPlayerName.isNotBlank()) {
                                         onAddPlayer(newPlayerName)
@@ -376,7 +657,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "إضافة لاعب",
+                                contentDescription = if (isEn) "Add player" else "إضافة لاعب",
                                 tint = DeepNavy,
                                 modifier = Modifier.size(26.dp),
                             )
@@ -385,10 +666,7 @@ fun HomeScreen(
 
                     Spacer(Modifier.height(12.dp))
 
-                    // Players horizontal scrollable roster
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(players, key = { it.id }) { player ->
                             val pColor = playerAvatarColors[player.colorIndex % playerAvatarColors.size]
                             Row(
@@ -406,11 +684,7 @@ fun HomeScreen(
                                         .background(pColor.copy(alpha = 0.3f)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(
-                                        text = player.name.take(1),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = PureWhite,
-                                    )
+                                    Text(player.name.take(1), style = MaterialTheme.typography.labelLarge, color = PureWhite)
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Column {
@@ -423,29 +697,17 @@ fun HomeScreen(
                                     )
                                     if (player.score > 0) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.EmojiEvents,
-                                                contentDescription = null,
-                                                tint = AmberGold,
-                                                modifier = Modifier.size(12.dp),
-                                            )
+                                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = AmberGold, modifier = Modifier.size(12.dp))
                                             Spacer(Modifier.width(3.dp))
-                                            Text(
-                                                text = "${player.score}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = AmberGold,
-                                            )
+                                            Text("${player.score}", style = MaterialTheme.typography.labelSmall, color = AmberGold)
                                         }
                                     }
                                 }
                                 if (players.size > 3) {
-                                    IconButton(
-                                        onClick = { onRemovePlayer(player.id) },
-                                        modifier = Modifier.size(34.dp),
-                                    ) {
+                                    IconButton(onClick = { onRemovePlayer(player.id) }, modifier = Modifier.size(34.dp)) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
-                                            contentDescription = "حذف ${player.name}",
+                                            contentDescription = if (isEn) "Remove ${player.name}" else "حذف ${player.name}",
                                             tint = MutedSlate,
                                             modifier = Modifier.size(16.dp),
                                         )
@@ -456,48 +718,27 @@ fun HomeScreen(
                             }
                         }
                     }
-
-                    Spacer(Modifier.height(10.dp))
-                    val outsiderText = if (settings.outsiderCount == 0) {
-                        if (players.size >= 7) "تلقائي (2 برا السالفة)" else "تلقائي (1 برا السالفة)"
-                    } else {
-                        "عدد اللي برا السالفة: ${settings.outsiderCount}"
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LiquidGlassChip(text = outsiderText, color = RoseImposter)
-                        if (settings.chaosMode) {
-                            LiquidGlassChip(
-                                text = "وضع الفوضى مفعل",
-                                icon = Icons.Rounded.AutoAwesome,
-                                color = AmberGold,
-                            )
-                        }
-                    }
                 }
             }
 
             // Quick Category Selection
             item(key = "quick_categories") {
                 SectionHeader(
-                    title = "قسم السالفة",
-                    subtitle = "اختر الفئة المناسبة لجلستكم",
+                    title = if (isEn) "Word Pack" else "قسم السالفة",
+                    subtitle = if (isEn) "Pick the topic for this session" else "اختر الفئة المناسبة لجلستكم",
                     trailing = {
                         LiquidGlassChip(
-                            text = "كل الأقسام",
+                            text = if (isEn) "All Packs" else "كل الأقسام",
                             color = ElectricCyan,
                             onClick = onOpenCategoriesTab,
                         )
                     },
                 )
                 Spacer(Modifier.height(8.dp))
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(categories, key = { it.id }) { cat ->
                         val isSelected = cat.id == selectedCategoryId
+                        val catTitle = cat.localizedTitle(isEn)
                         LiquidGlassCard(
                             elevated = isSelected,
                             accentColor = cat.accentColor,
@@ -507,15 +748,8 @@ fun HomeScreen(
                                 .width(154.dp)
                                 .testTag("quick_cat_${cat.id}")
                                 .then(
-                                    if (isSelected) {
-                                        Modifier.border(
-                                            1.5.dp,
-                                            cat.accentColor,
-                                            RoundedCornerShape(24.dp),
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
+                                    if (isSelected) Modifier.border(1.5.dp, cat.accentColor, RoundedCornerShape(24.dp))
+                                    else Modifier
                                 ),
                         ) {
                             Box(
@@ -525,23 +759,18 @@ fun HomeScreen(
                                     .background(cat.accentColor.copy(alpha = 0.2f)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector = cat.icon,
-                                    contentDescription = cat.titleAr,
-                                    tint = cat.accentColor,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                                Icon(cat.icon, contentDescription = catTitle, tint = cat.accentColor, modifier = Modifier.size(22.dp))
                             }
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                text = cat.titleAr,
+                                text = catTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = PureWhite,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "${cat.words.size} سالفة",
+                                text = if (isEn) "${cat.words.size} words" else "${cat.words.size} سالفة",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = cat.accentColor,
                             )
@@ -550,11 +779,12 @@ fun HomeScreen(
                 }
             }
 
-            // Start Game CTA
+            // Start Local Game CTA
             item(key = "start_cta") {
                 val chosenCat = categories.firstOrNull { it.id == selectedCategoryId } ?: categories.first()
+                val chosenTitle = chosenCat.localizedTitle(isEn)
                 LiquidGlassPrimaryButton(
-                    text = "ابدأ الجولة (${chosenCat.titleAr})",
+                    text = if (isEn) "Start Local Round ($chosenTitle)" else "ابدأ جولة محلية ($chosenTitle)",
                     icon = Icons.Rounded.PlayArrow,
                     enabled = players.size >= 3,
                     onClick = onStartGame,

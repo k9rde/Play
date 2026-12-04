@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.data.localizedDescription
+import com.example.data.localizedTitle
 import com.example.model.SalfahCategory
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassChip
@@ -62,6 +64,7 @@ import com.example.ui.theme.SoftIce
 fun CategoriesScreen(
     categories: List<SalfahCategory>,
     selectedCategoryId: String,
+    isEn: Boolean,
     onSelectAndPlay: (String) -> Unit,
     onCreateCustomCategory: (title: String, rawWords: String) -> Unit,
     onDeleteCustomCategory: (String) -> Unit,
@@ -74,6 +77,7 @@ fun CategoriesScreen(
         if (searchQuery.isBlank()) categories
         else categories.filter {
             it.titleAr.contains(searchQuery, ignoreCase = true) ||
+                it.titleEn.contains(searchQuery, ignoreCase = true) ||
                 it.words.any { w -> w.contains(searchQuery, ignoreCase = true) }
         }
     }
@@ -84,18 +88,27 @@ fun CategoriesScreen(
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
             containerColor = MidnightOcean,
-            title = { Text("حزمة سوالف مخصصة", color = PureWhite) },
+            title = { Text(if (isEn) "Custom Word Pack" else "حزمة سوالف مخصصة", color = PureWhite) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "أضف اسم القسم ثم اكتب على الأقل 4 كلمات مفصولة بفاصلة أو سطر جديد:",
+                        text = if (isEn) {
+                            "Enter a pack name and at least 4 words separated by commas or new lines:"
+                        } else {
+                            "أضف اسم القسم ثم اكتب على الأقل 4 كلمات مفصولة بفاصلة أو سطر جديد:"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = SoftIce,
                     )
                     OutlinedTextField(
                         value = packTitle,
                         onValueChange = { packTitle = it },
-                        label = { Text("اسم القسم (مثلاً: ذكريات الطفولة)", color = MutedSlate) },
+                        label = {
+                            Text(
+                                if (isEn) "Pack name (e.g. Childhood Memories)" else "اسم القسم (مثلاً: ذكريات الطفولة)",
+                                color = MutedSlate,
+                            )
+                        },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ElectricCyan,
@@ -107,7 +120,9 @@ fun CategoriesScreen(
                     OutlinedTextField(
                         value = packWords,
                         onValueChange = { packWords = it },
-                        label = { Text("السوالف (4 كلمات فأكثر)", color = MutedSlate) },
+                        label = {
+                            Text(if (isEn) "Words (4+ items)" else "السوالف (4 كلمات فأكثر)", color = MutedSlate)
+                        },
                         minLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ElectricCyan,
@@ -125,12 +140,12 @@ fun CategoriesScreen(
                         showCreateDialog = false
                     }
                 ) {
-                    Text("حفظ الحزمة", color = ElectricCyan)
+                    Text(if (isEn) "Save Pack" else "حفظ الحزمة", color = ElectricCyan)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) {
-                    Text("إلغاء", color = MutedSlate)
+                    Text(if (isEn) "Cancel" else "إلغاء", color = MutedSlate)
                 }
             },
         )
@@ -146,11 +161,11 @@ fun CategoriesScreen(
         ) {
             item(key = "header") {
                 SectionHeader(
-                    title = "أقسام السوالف",
-                    subtitle = "10+ حزم متنوعة قابلة للتخصيص",
+                    title = if (isEn) "Word Packs" else "أقسام السوالف",
+                    subtitle = if (isEn) "13+ free packs & custom pack creator" else "13+ حزمة مجانية قابلة للتخصيص",
                     trailing = {
                         LiquidGlassChip(
-                            text = "حزمة جديدة",
+                            text = if (isEn) "New Pack" else "حزمة جديدة",
                             icon = Icons.Rounded.Add,
                             color = NeonTeal,
                             onClick = { showCreateDialog = true },
@@ -164,7 +179,9 @@ fun CategoriesScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("ابحث عن قسم أو كلمة...", color = MutedSlate) },
+                    placeholder = {
+                        Text(if (isEn) "Search packs or words..." else "ابحث عن قسم أو كلمة...", color = MutedSlate)
+                    },
                     leadingIcon = {
                         Icon(Icons.Rounded.Search, contentDescription = null, tint = ElectricCyan)
                     },
@@ -203,7 +220,7 @@ fun CategoriesScreen(
                         ) {
                             Icon(
                                 imageVector = cat.icon,
-                                contentDescription = cat.titleAr,
+                                contentDescription = cat.localizedTitle(isEn),
                                 tint = cat.accentColor,
                             )
                         }
@@ -211,7 +228,7 @@ fun CategoriesScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = cat.titleAr,
+                                    text = cat.localizedTitle(isEn),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = PureWhite,
                                 )
@@ -219,14 +236,14 @@ fun CategoriesScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = "مختار",
+                                        contentDescription = if (isEn) "Selected" else "مختار",
                                         tint = cat.accentColor,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
                             }
                             Text(
-                                text = cat.descriptionAr,
+                                text = cat.localizedDescription(isEn),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MutedSlate,
                             )
@@ -235,7 +252,7 @@ fun CategoriesScreen(
                             IconButton(onClick = { onDeleteCustomCategory(cat.id) }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
-                                    contentDescription = "حذف القسم",
+                                    contentDescription = if (isEn) "Delete pack" else "حذف القسم",
                                     tint = RoseImposter,
                                 )
                             }
@@ -253,14 +270,14 @@ fun CategoriesScreen(
                             }
                             if (cat.words.size > 12) {
                                 LiquidGlassChip(
-                                    text = "+${cat.words.size - 12} المزيد",
+                                    text = if (isEn) "+${cat.words.size - 12} more" else "+${cat.words.size - 12} المزيد",
                                     color = MutedSlate,
                                 )
                             }
                         }
                         Spacer(Modifier.height(12.dp))
                         LiquidGlassPrimaryButton(
-                            text = "العب بهذا القسم الآن",
+                            text = if (isEn) "Play This Pack Now" else "العب بهذا القسم الآن",
                             icon = Icons.Rounded.PlayArrow,
                             onClick = { onSelectAndPlay(cat.id) },
                             modifier = Modifier.fillMaxWidth(),

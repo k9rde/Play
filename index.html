@@ -171,9 +171,16 @@
       </p>
       <div class="chips">
         <span class="chip">120Hz Smooth</span>
-        <span class="chip">3 أنماط لعب</span>
-        <span class="chip">10+ أقسام متنوعة</span>
-        <span class="chip">Liquid Glass UI</span>
+        <span class="chip">مايك صوتي مباشر</span>
+        <span class="chip">ماسح QR + غرف أونلاين</span>
+        <span class="chip">كل مزايا VIP مجاناً</span>
+        <span class="chip">عربي / English</span>
+      </div>
+      <div id="roomInviteBanner" style="display:none;margin-bottom:16px;padding:14px;border-radius:18px;background:rgba(251,191,36,0.16);border:1.5px solid rgba(251,191,36,0.65);text-align:center;">
+        <div style="font-weight:800;color:#fbbf24;margin-bottom:8px;">تمت دعوتك للانضمام للغرفة: <span id="roomCodeLabel"></span></div>
+        <a id="openInAppBtn" class="cta-btn" style="margin-bottom:0;background:linear-gradient(90deg,#fbbf24,#f59e0b);" href="#">
+          افتح الغرفة داخل التطبيق
+        </a>
       </div>
       <a class="cta-btn" href="https://k9rde.github.io/Play/barra-alsalfah.apk" download="barra-alsalfah.apk">
         تحميل التطبيق للأندرويد (APK)
@@ -182,20 +189,20 @@
 
     <section class="cards">
       <article class="feature-card">
-        <h2>3 أوضاع لعب جماعية ممتعة</h2>
-        <p>العب النمط الكلاسيكي بالأسئلة الذكية، أو نمط الأجوبة السرية، أو نمط الرسم الجماعي على لوحة واحدة لاكتشاف المخادع.</p>
+        <h2>غرف أونلاين خاصة، مايك مباشر وباركود QR</h2>
+        <p>أنشئ غرفة برمز من 4 خانات، امسح الباركود بكاميرا التطبيق أو شارك الرابط، وتحدث صوتياً بالمايك المباشر مع الدردشة النصية.</p>
       </article>
       <article class="feature-card">
-        <h2>أقسام متنوعة وحزم مخصصة</h2>
-        <p>أكثر من 10 أقسام تشمل الأكل، الأنمي، القيمرز، المسلسلات، الكيبوب والأماكن، مع إمكانية إنشاء حزمك الخاصة وحفظها.</p>
+        <h2>كل مزايا VIP مجاناً (+13 باقة و3 أنماط)</h2>
+        <p>العب الكلاسيكي، الأجوبة، والرسم الجماعي مجاناً حتى 20 لاعب مع تعدد الأشخاص برا السالفة ودعم كامل للعربية والإنجليزية.</p>
       </article>
       <article class="feature-card">
-        <h2>واجهة Liquid Glass وأداء 120Hz</h2>
-        <p>تحكم حي في شفافية البطاقات والضبابية من الإعدادات مع نظام تحديثات مباشر داخل التطبيق بدون مغادرته.</p>
+        <h2>واجهة Liquid Glass وتحديث مباشر</h2>
+        <p>تحكم حي في شفافية البطاقات والضبابية بسرعة 120Hz مع فحص وتنزيل التحديثات الجديدة من داخل التطبيق.</p>
       </article>
     </section>
 
-    <p class="footer-meta">الإصدار 1.0.0 • برا السالفة • Android 7.0+</p>
+    <p class="footer-meta">الإصدار 1.2.0 • برا السالفة • Android 7.0+</p>
 
     <section class="contact-box">
       <div class="contact-title">للتواصل مع المطور</div>
@@ -215,5 +222,16 @@
       </div>
     </section>
   </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var room = (params.get('room') || '').trim().toUpperCase();
+      if (/^[A-Z0-9]{4}$/.test(room)) {
+        document.getElementById('roomCodeLabel').textContent = room;
+        document.getElementById('openInAppBtn').href = 'barra://room/' + room;
+        document.getElementById('roomInviteBanner').style.display = 'block';
+      }
+    })();
+  </script>
 </body>
 </html>

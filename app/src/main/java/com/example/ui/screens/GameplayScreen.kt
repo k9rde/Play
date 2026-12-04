@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,7 +70,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -83,6 +82,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.data.localizedTitle
 import com.example.model.ActiveRoundState
 import com.example.model.DrawStroke
 import com.example.model.GamePhase
@@ -103,12 +103,14 @@ import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RoseImposter
 import com.example.ui.theme.SoftIce
 import com.example.ui.theme.VioletAura
+import java.util.Locale
 
 @Composable
 fun GameplayScreen(
     round: ActiveRoundState,
     players: List<Player>,
     hapticsEnabled: Boolean,
+    isEn: Boolean,
     onTogglePeek: () -> Unit,
     onConfirmRoleSeen: () -> Unit,
     onToggleTimer: () -> Unit,
@@ -141,10 +143,14 @@ fun GameplayScreen(
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
             containerColor = MidnightOcean,
-            title = { Text("إنهاء الجولة الحالية؟", color = PureWhite) },
+            title = { Text(if (isEn) "End current round?" else "إنهاء الجولة الحالية؟", color = PureWhite) },
             text = {
                 Text(
-                    "إذا خرجت الآن ستلغى الجولة الحالية دون احتساب نقاطها.",
+                    text = if (isEn) {
+                        "If you exit now, this round will be canceled without scoring."
+                    } else {
+                        "إذا خرجت الآن ستلغى الجولة الحالية دون احتساب نقاطها."
+                    },
                     color = SoftIce,
                 )
             },
@@ -153,12 +159,12 @@ fun GameplayScreen(
                     showExitDialog = false
                     onExitRound()
                 }) {
-                    Text("خروج", color = RoseImposter)
+                    Text(if (isEn) "Exit" else "خروج", color = RoseImposter)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitDialog = false }) {
-                    Text("متابعة اللعب", color = ElectricCyan)
+                    Text(if (isEn) "Keep Playing" else "متابعة اللعب", color = ElectricCyan)
                 }
             },
         )
@@ -192,26 +198,30 @@ fun GameplayScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "إنهاء الجولة",
+                    contentDescription = if (isEn) "End round" else "إنهاء الجولة",
                     tint = PureWhite,
                 )
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = round.mode.titleAr,
+                    text = if (isEn) round.mode.titleEn else round.mode.titleAr,
                     style = MaterialTheme.typography.titleMedium,
                     color = PureWhite,
                 )
                 Text(
-                    text = "القسم: ${round.category.titleAr}",
+                    text = if (isEn) {
+                        "Pack: ${round.category.localizedTitle(true)}"
+                    } else {
+                        "القسم: ${round.category.localizedTitle(false)}"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = round.category.accentColor,
                 )
             }
 
             LiquidGlassChip(
-                text = "${players.size} لاعبين",
+                text = if (isEn) "${players.size} Players" else "${players.size} لاعبين",
                 color = ElectricCyan,
             )
         }
@@ -235,6 +245,7 @@ fun GameplayScreen(
                 GamePhase.ROLE_REVEAL -> RoleRevealPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onTogglePeek = {
                         if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onTogglePeek()
@@ -245,6 +256,7 @@ fun GameplayScreen(
                 GamePhase.CLASSIC_DISCUSSION -> ClassicDiscussionPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onToggleTimer = onToggleTimer,
                     onNextPair = onNextQuestionPair,
                     onRefreshQuestion = onRefreshQuestion,
@@ -254,18 +266,21 @@ fun GameplayScreen(
                 GamePhase.ANSWERS_INPUT -> AnswersInputPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onSubmitAnswer = onSubmitSecretAnswer,
                 )
 
                 GamePhase.ANSWERS_BOARD -> AnswersBoardPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onGoToVoting = onGoToVoting,
                 )
 
                 GamePhase.DRAWING_TURN -> DrawingTurnPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onAddStroke = onAddStroke,
                     onUndoStroke = onUndoStroke,
                     onStartTurn = onStartDrawingTurn,
@@ -274,12 +289,14 @@ fun GameplayScreen(
 
                 GamePhase.DRAWING_REVIEW -> DrawingReviewPhase(
                     round = round,
+                    isEn = isEn,
                     onGoToVoting = onGoToVoting,
                 )
 
                 GamePhase.VOTING -> VotingPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onCastVote = { suspectId ->
                         if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onCastVote(suspectId)
@@ -289,17 +306,20 @@ fun GameplayScreen(
                 GamePhase.REVEAL_OUTSIDER -> RevealOutsiderPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onProceed = onProceedFromReveal,
                 )
 
                 GamePhase.OUTSIDER_GUESS -> OutsiderGuessPhase(
                     round = round,
                     players = players,
+                    isEn = isEn,
                     onSubmitGuess = onSubmitOutsiderGuess,
                 )
 
                 GamePhase.ROUND_SUMMARY -> RoundSummaryPhase(
                     round = round,
+                    isEn = isEn,
                     onPlayAgain = onPlayAgain,
                     onExit = onExitRound,
                 )
@@ -312,6 +332,7 @@ fun GameplayScreen(
 private fun RoleRevealPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onTogglePeek: () -> Unit,
     onConfirmNext: () -> Unit,
 ) {
@@ -336,13 +357,17 @@ private fun RoleRevealPhase(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "مرّر الجوال إلى: ${player.name}",
+                text = if (isEn) "Pass phone to: ${player.name}" else "مرّر الجوال إلى: ${player.name}",
                 style = MaterialTheme.typography.headlineMedium,
                 color = PureWhite,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "اللاعب ${round.currentRevealIndex + 1} من ${players.size}",
+                text = if (isEn) {
+                    "Player ${round.currentRevealIndex + 1} of ${players.size}"
+                } else {
+                    "اللاعب ${round.currentRevealIndex + 1} من ${players.size}"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedSlate,
             )
@@ -374,21 +399,21 @@ private fun RoleRevealPhase(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Visibility,
-                                contentDescription = "اكشف دورك",
+                                contentDescription = if (isEn) "Reveal role" else "اكشف دورك",
                                 tint = ElectricCyan,
                                 modifier = Modifier.size(36.dp),
                             )
                         }
                         Spacer(Modifier.height(16.dp))
                         Text(
-                            text = "اضغط هنا لكشف دورك سراً",
+                            text = if (isEn) "Tap here to reveal your secret role" else "اضغط هنا لكشف دورك سراً",
                             style = MaterialTheme.typography.titleLarge,
                             color = PureWhite,
                             textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "تأكد أن لا أحد ينظر للشاشة!",
+                            text = if (isEn) "Make sure nobody else is peeking!" else "تأكد أن لا أحد ينظر للشاشة!",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MutedSlate,
                         )
@@ -396,20 +421,24 @@ private fun RoleRevealPhase(
                 } else if (isOutsider) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         LiquidGlassChip(
-                            text = "تسلل وتمويه",
+                            text = if (isEn) "Stealth & Bluff" else "تسلل وتمويه",
                             icon = Icons.Rounded.VisibilityOff,
                             color = RoseImposter,
                         )
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "أنت برا السالفة!",
+                            text = if (isEn) "You are the Outsider!" else "أنت برا السالفة!",
                             style = MaterialTheme.typography.displayLarge,
                             color = RoseImposter,
                             textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            text = "التصنيف هو (${round.category.titleAr}). اسمع كلامهم وحاول تلقط الموضوع بدون ما يكتشفونك!",
+                            text = if (isEn) {
+                                "Pack: (${round.category.localizedTitle(true)}). Listen closely and try to blend in!"
+                            } else {
+                                "التصنيف هو (${round.category.localizedTitle(false)}). اسمع كلامهم وحاول تلقط الموضوع بدون ما يكتشفونك!"
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             color = SoftIce,
                             textAlign = TextAlign.Center,
@@ -418,7 +447,7 @@ private fun RoleRevealPhase(
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         LiquidGlassChip(
-                            text = "أنت داخل السالفة",
+                            text = if (isEn) "Insider" else "أنت داخل السالفة",
                             icon = Icons.Rounded.CheckCircle,
                             color = EmeraldSuccess,
                         )
@@ -431,7 +460,11 @@ private fun RoleRevealPhase(
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            text = "لمّح بدون ما تفضح الكلمة، وركز على اللي يحاول يصرفها!",
+                            text = if (isEn) {
+                                "Drop clever hints without giving the word away!"
+                            } else {
+                                "لمّح بدون ما تفضح الكلمة، وركز على اللي يحاول يصرفها!"
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             color = SoftIce,
                             textAlign = TextAlign.Center,
@@ -445,9 +478,9 @@ private fun RoleRevealPhase(
             if (round.isRolePeeked) {
                 LiquidGlassPrimaryButton(
                     text = if (round.currentRevealIndex + 1 < players.size) {
-                        "فهمت، مرّر للاعب التالي"
+                        if (isEn) "Got it — Pass to Next Player" else "فهمت، مرّر للاعب التالي"
                     } else {
-                        "الكل جاهز! ابدأ الجولة"
+                        if (isEn) "Everyone Ready! Start Round" else "الكل جاهز! ابدأ الجولة"
                     },
                     onClick = onConfirmNext,
                     modifier = Modifier
@@ -456,7 +489,7 @@ private fun RoleRevealPhase(
                 )
             } else {
                 LiquidGlassSecondaryButton(
-                    text = "اضغط على البطاقة أعلاه أولاً",
+                    text = if (isEn) "Tap the card above first" else "اضغط على البطاقة أعلاه أولاً",
                     onClick = onTogglePeek,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -469,6 +502,7 @@ private fun RoleRevealPhase(
 private fun ClassicDiscussionPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onToggleTimer: () -> Unit,
     onNextPair: () -> Unit,
     onRefreshQuestion: () -> Unit,
@@ -478,7 +512,7 @@ private fun ClassicDiscussionPhase(
     val target = players.getOrNull(round.currentTargetIndex)
     val mins = round.timerRemainingSec / 60
     val secs = round.timerRemainingSec % 60
-    val timeFormatted = String.format("%02d:%02d", mins, secs)
+    val timeFormatted = String.format(Locale.US, "%02d:%02d", mins, secs)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -496,7 +530,7 @@ private fun ClassicDiscussionPhase(
                         Icon(Icons.Rounded.Timer, contentDescription = null, tint = ElectricCyan)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "مؤقت النقاش: $timeFormatted",
+                            text = if (isEn) "Timer: $timeFormatted" else "مؤقت النقاش: $timeFormatted",
                             style = MaterialTheme.typography.titleLarge,
                             color = if (round.timerRemainingSec <= 15) RoseImposter else PureWhite,
                         )
@@ -504,7 +538,7 @@ private fun ClassicDiscussionPhase(
                     IconButton(onClick = onToggleTimer) {
                         Icon(
                             imageVector = if (round.isTimerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = "تشغيل أو إيقاف المؤقت",
+                            contentDescription = if (isEn) "Toggle timer" else "تشغيل أو إيقاف المؤقت",
                             tint = ElectricCyan,
                         )
                     }
@@ -515,7 +549,7 @@ private fun ClassicDiscussionPhase(
         item {
             LiquidGlassCard(elevated = true, accentColor = VioletAura) {
                 Text(
-                    text = "دور التحجير الحالي",
+                    text = if (isEn) "Current Question Pair" else "دور التحجير الحالي",
                     style = MaterialTheme.typography.labelLarge,
                     color = VioletAura,
                 )
@@ -526,7 +560,7 @@ private fun ClassicDiscussionPhase(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("السائل", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
+                        Text(if (isEn) "Asker" else "السائل", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = asker?.name ?: "-",
@@ -541,7 +575,7 @@ private fun ClassicDiscussionPhase(
                         modifier = Modifier.size(28.dp),
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("المسؤول", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
+                        Text(if (isEn) "Target" else "المسؤول", style = MaterialTheme.typography.labelSmall, color = MutedSlate)
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = target?.name ?: "-",
@@ -552,7 +586,7 @@ private fun ClassicDiscussionPhase(
                 }
                 Spacer(Modifier.height(14.dp))
                 LiquidGlassSecondaryButton(
-                    text = "الدور التالي (تغيير الثنائي)",
+                    text = if (isEn) "Next Turn (Switch Pair)" else "الدور التالي (تغيير الثنائي)",
                     icon = Icons.Rounded.SkipNext,
                     onClick = onNextPair,
                     modifier = Modifier.fillMaxWidth(),
@@ -571,13 +605,13 @@ private fun ClassicDiscussionPhase(
                         Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = AmberGold)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "اقتراح سؤال ذكي",
+                            text = if (isEn) "Smart Question Idea" else "اقتراح سؤال ذكي",
                             style = MaterialTheme.typography.titleMedium,
                             color = AmberGold,
                         )
                     }
                     LiquidGlassChip(
-                        text = "غير السؤال",
+                        text = if (isEn) "Swap" else "غير السؤال",
                         color = AmberGold,
                         onClick = onRefreshQuestion,
                     )
@@ -593,7 +627,7 @@ private fun ClassicDiscussionPhase(
 
         item {
             LiquidGlassPrimaryButton(
-                text = "خلصنا النقاش — وقت التصويت!",
+                text = if (isEn) "Done Discussing — Vote Now!" else "خلصنا النقاش — وقت التصويت!",
                 icon = Icons.Rounded.HowToVote,
                 onClick = onGoToVoting,
                 modifier = Modifier
@@ -608,6 +642,7 @@ private fun ClassicDiscussionPhase(
 private fun AnswersInputPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onSubmitAnswer: (String) -> Unit,
 ) {
     val player = players.getOrNull(round.currentAnswerPlayerIndex) ?: return
@@ -621,18 +656,26 @@ private fun AnswersInputPhase(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             LiquidGlassChip(
-                text = "نمط الأجوبة السرية (${round.currentAnswerPlayerIndex + 1}/${players.size})",
+                text = if (isEn) {
+                    "Secret Answers (${round.currentAnswerPlayerIndex + 1}/${players.size})"
+                } else {
+                    "نمط الأجوبة السرية (${round.currentAnswerPlayerIndex + 1}/${players.size})"
+                },
                 icon = Icons.Rounded.QuestionAnswer,
                 color = VioletAura,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "دور: ${player.name}",
+                text = if (isEn) "Turn: ${player.name}" else "دور: ${player.name}",
                 style = MaterialTheme.typography.headlineMedium,
                 color = PureWhite,
             )
             Text(
-                text = "اكشف السؤال واكتب جوابك سراً بدون ما يشوفك أحد",
+                text = if (isEn) {
+                    "Reveal your question and write your answer secretly"
+                } else {
+                    "اكشف السؤال واكتب جوابك سراً بدون ما يشوفك أحد"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedSlate,
                 textAlign = TextAlign.Center,
@@ -655,13 +698,13 @@ private fun AnswersInputPhase(
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = "هل أنت ${player.name}؟",
+                        text = if (isEn) "Are you ${player.name}?" else "هل أنت ${player.name}؟",
                         style = MaterialTheme.typography.titleLarge,
                         color = PureWhite,
                     )
                     Spacer(Modifier.height(12.dp))
                     LiquidGlassPrimaryButton(
-                        text = "إظهار سؤالي السري",
+                        text = if (isEn) "Reveal My Question" else "إظهار سؤالي السري",
                         onClick = { showPrompt = true },
                         accentStart = VioletAura,
                         accentEnd = ElectricCyan,
@@ -677,7 +720,7 @@ private fun AnswersInputPhase(
                 OutlinedTextField(
                     value = answerText,
                     onValueChange = { if (it.length <= 60) answerText = it },
-                    placeholder = { Text("اكتب إجابتك هنا...", color = MutedSlate) },
+                    placeholder = { Text(if (isEn) "Type your answer..." else "اكتب إجابتك هنا...", color = MutedSlate) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -690,7 +733,7 @@ private fun AnswersInputPhase(
                 )
                 Spacer(Modifier.height(14.dp))
                 LiquidGlassPrimaryButton(
-                    text = "إرسال الجواب وإخفاء الشاشة",
+                    text = if (isEn) "Submit & Hide Screen" else "إرسال الجواب وإخفاء الشاشة",
                     onClick = { onSubmitAnswer(answerText) },
                     enabled = answerText.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
@@ -706,16 +749,21 @@ private fun AnswersInputPhase(
 private fun AnswersBoardPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onGoToVoting: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "لوحة الأجوبة السرية",
+            text = if (isEn) "Secret Answers Board" else "لوحة الأجوبة السرية",
             style = MaterialTheme.typography.headlineMedium,
             color = PureWhite,
         )
         Text(
-            text = "اقرأوا إجابات الجميع وناقشوا أي جواب تحسون إنه «تصريفة»!",
+            text = if (isEn) {
+                "Read everyone's answers and spot who looks suspicious!"
+            } else {
+                "اقرأوا إجابات الجميع وناقشوا أي جواب تحسون إنه «تصريفة»!"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = SoftIce,
         )
@@ -751,7 +799,7 @@ private fun AnswersBoardPhase(
 
         Spacer(Modifier.height(12.dp))
         LiquidGlassPrimaryButton(
-            text = "كشفناهم! روح للتصويت",
+            text = if (isEn) "Ready to Vote!" else "كشفناهم! روح للتصويت",
             icon = Icons.Rounded.HowToVote,
             onClick = onGoToVoting,
             modifier = Modifier.fillMaxWidth(),
@@ -763,6 +811,7 @@ private fun AnswersBoardPhase(
 private fun DrawingTurnPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onAddStroke: (DrawStroke) -> Unit,
     onUndoStroke: (String) -> Unit,
     onStartTurn: () -> Unit,
@@ -785,15 +834,15 @@ private fun DrawingTurnPhase(
             ) {
                 Column {
                     Text(
-                        text = "دور الرسم: ${drawer.name}",
+                        text = if (isEn) "Drawing Turn: ${drawer.name}" else "دور الرسم: ${drawer.name}",
                         style = MaterialTheme.typography.titleLarge,
                         color = PureWhite,
                     )
                     Text(
                         text = if (round.isTimerRunning) {
-                            "الوقت المتبقي: ${round.timerRemainingSec} ث"
+                            if (isEn) "Time left: ${round.timerRemainingSec}s" else "الوقت المتبقي: ${round.timerRemainingSec} ث"
                         } else {
-                            "اضغط ابدأ للرسم (${round.timerRemainingSec} ثانية)"
+                            if (isEn) "Tap Start to draw (${round.timerRemainingSec}s)" else "اضغط ابدأ للرسم (${round.timerRemainingSec} ثانية)"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (round.timerRemainingSec <= 5) RoseImposter else NeonTeal,
@@ -804,13 +853,13 @@ private fun DrawingTurnPhase(
                     IconButton(onClick = { onUndoStroke(drawer.id) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Undo,
-                            contentDescription = "تراجع",
+                            contentDescription = if (isEn) "Undo" else "تراجع",
                             tint = SoftIce,
                         )
                     }
                     if (!round.isTimerRunning) {
                         LiquidGlassChip(
-                            text = "ابدأ",
+                            text = if (isEn) "Start" else "ابدأ",
                             icon = Icons.Rounded.PlayArrow,
                             color = NeonTeal,
                             onClick = onStartTurn,
@@ -928,7 +977,11 @@ private fun DrawingTurnPhase(
             }
 
             LiquidGlassPrimaryButton(
-                text = if (round.currentDrawerIndex + 1 < players.size) "تم، التالي" else "عرض اللوحة",
+                text = if (round.currentDrawerIndex + 1 < players.size) {
+                    if (isEn) "Done, Next" else "تم، التالي"
+                } else {
+                    if (isEn) "View Board" else "عرض اللوحة"
+                },
                 onClick = onFinishTurn,
             )
         }
@@ -938,6 +991,7 @@ private fun DrawingTurnPhase(
 @Composable
 private fun DrawingReviewPhase(
     round: ActiveRoundState,
+    isEn: Boolean,
     onGoToVoting: () -> Unit,
 ) {
     Column(
@@ -945,12 +999,16 @@ private fun DrawingReviewPhase(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "اللوحة الجماعية النهائية",
+            text = if (isEn) "Final Shared Artwork" else "اللوحة الجماعية النهائية",
             style = MaterialTheme.typography.headlineMedium,
             color = PureWhite,
         )
         Text(
-            text = "تأملوا الرسمة: من اللي شطح ورسم شيء غريب؟",
+            text = if (isEn) {
+                "Inspect the drawing: whose stroke feels completely off?"
+            } else {
+                "تأملوا الرسمة: من اللي شطح ورسم شيء غريب؟"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = SoftIce,
         )
@@ -990,7 +1048,7 @@ private fun DrawingReviewPhase(
         }
 
         LiquidGlassPrimaryButton(
-            text = "انتقل للتصويت الآن!",
+            text = if (isEn) "Proceed to Voting!" else "انتقل للتصويت الآن!",
             icon = Icons.Rounded.HowToVote,
             onClick = onGoToVoting,
             modifier = Modifier.fillMaxWidth(),
@@ -1002,6 +1060,7 @@ private fun DrawingReviewPhase(
 private fun VotingPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onCastVote: (String) -> Unit,
 ) {
     val voter = players.getOrNull(round.currentVoterIndex) ?: return
@@ -1010,13 +1069,17 @@ private fun VotingPhase(
     Column(modifier = Modifier.fillMaxSize()) {
         LiquidGlassCard(accentColor = RoseImposter) {
             Text(
-                text = "التصويت السري (${round.currentVoterIndex + 1}/${players.size})",
+                text = if (isEn) {
+                    "Secret Vote (${round.currentVoterIndex + 1}/${players.size})"
+                } else {
+                    "التصويت السري (${round.currentVoterIndex + 1}/${players.size})"
+                },
                 style = MaterialTheme.typography.labelLarge,
                 color = RoseImposter,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "${voter.name}، من تشك إنه برا السالفة؟",
+                text = if (isEn) "${voter.name}, who do you think is the outsider?" else "${voter.name}، من تشك إنه برا السالفة؟",
                 style = MaterialTheme.typography.headlineMedium,
                 color = PureWhite,
             )
@@ -1060,7 +1123,7 @@ private fun VotingPhase(
                         }
                         Icon(
                             imageVector = Icons.Rounded.HowToVote,
-                            contentDescription = "صوت ضد ${suspect.name}",
+                            contentDescription = if (isEn) "Vote ${suspect.name}" else "صوت ضد ${suspect.name}",
                             tint = color,
                         )
                     }
@@ -1074,6 +1137,7 @@ private fun VotingPhase(
 private fun RevealOutsiderPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onProceed: () -> Unit,
 ) {
     val outsiders = players.filter { it.id in round.outsiderIds }
@@ -1104,11 +1168,11 @@ private fun RevealOutsiderPhase(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = if (round.isChaosAllOut) {
-                        "مفاجأة! جولة الفوضى"
+                        if (isEn) "Surprise! Chaos Round" else "مفاجأة! جولة الفوضى"
                     } else if (outsiders.size > 1) {
-                        "اللي برا السالفة هم:"
+                        if (isEn) "The Outsiders are:" else "اللي برا السالفة هم:"
                     } else {
-                        "اللي برا السالفة هو:"
+                        if (isEn) "The Outsider is:" else "اللي برا السالفة هو:"
                     },
                     style = MaterialTheme.typography.titleLarge,
                     color = SoftIce,
@@ -1116,9 +1180,9 @@ private fun RevealOutsiderPhase(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (round.isChaosAllOut) {
-                        "الكل كان برا السالفة!"
+                        if (isEn) "Everyone was an outsider!" else "الكل كان برا السالفة!"
                     } else {
-                        outsiders.joinToString(" و ") { it.name }
+                        outsiders.joinToString(if (isEn) " & " else " و ") { it.name }
                     },
                     style = MaterialTheme.typography.displayLarge,
                     color = RoseImposter,
@@ -1127,7 +1191,11 @@ private fun RevealOutsiderPhase(
                 Spacer(Modifier.height(12.dp))
                 if (!round.isChaosAllOut) {
                     LiquidGlassChip(
-                        text = if (caught) "المجموعة صادته بالتصويت!" else "المخادع قدر يهرب من التصويت!",
+                        text = if (caught) {
+                            if (isEn) "Caught by the group!" else "المجموعة صادته بالتصويت!"
+                        } else {
+                            if (isEn) "Escaped the vote!" else "المخادع قدر يهرب من التصويت!"
+                        },
                         color = if (caught) EmeraldSuccess else AmberGold,
                     )
                 }
@@ -1135,7 +1203,11 @@ private fun RevealOutsiderPhase(
         }
 
         LiquidGlassPrimaryButton(
-            text = if (round.isChaosAllOut) "عرض النتائج" else "فرصة المخادع: تخمين السالفة!",
+            text = if (round.isChaosAllOut) {
+                if (isEn) "Show Results" else "عرض النتائج"
+            } else {
+                if (isEn) "Outsider's Last Chance: Guess the Word!" else "فرصة المخادع: تخمين السالفة!"
+            },
             onClick = onProceed,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1149,9 +1221,10 @@ private fun RevealOutsiderPhase(
 private fun OutsiderGuessPhase(
     round: ActiveRoundState,
     players: List<Player>,
+    isEn: Boolean,
     onSubmitGuess: (String) -> Unit,
 ) {
-    val outsiderNames = players.filter { it.id in round.outsiderIds }.joinToString(" و ") { it.name }
+    val outsiderNames = players.filter { it.id in round.outsiderIds }.joinToString(if (isEn) " & " else " و ") { it.name }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -1159,13 +1232,17 @@ private fun OutsiderGuessPhase(
     ) {
         LiquidGlassCard(elevated = true, accentColor = AmberGold) {
             Text(
-                text = "الفرصة الأخيرة لـ $outsiderNames!",
+                text = if (isEn) "Last Chance for $outsiderNames!" else "الفرصة الأخيرة لـ $outsiderNames!",
                 style = MaterialTheme.typography.headlineMedium,
                 color = AmberGold,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "تقدر تخمّن وش كانت السالفة من الخيارات التالية وتخطف 100 نقطة إضافية؟",
+                text = if (isEn) {
+                    "Can you guess the secret word from these options to steal +100 bonus points?"
+                } else {
+                    "تقدر تخمّن وش كانت السالفة من الخيارات التالية وتخطف 100 نقطة إضافية؟"
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = SoftIce,
             )
@@ -1197,6 +1274,7 @@ private fun OutsiderGuessPhase(
 @Composable
 private fun RoundSummaryPhase(
     round: ActiveRoundState,
+    isEn: Boolean,
     onPlayAgain: () -> Unit,
     onExit: () -> Unit,
 ) {
@@ -1209,7 +1287,7 @@ private fun RoundSummaryPhase(
             ) {
                 Column {
                     Text(
-                        text = "السالفة كانت:",
+                        text = if (isEn) "The secret word was:" else "السالفة كانت:",
                         style = MaterialTheme.typography.labelLarge,
                         color = SoftIce,
                     )
@@ -1222,7 +1300,11 @@ private fun RoundSummaryPhase(
                 if (round.outsiderGuessWord != null) {
                     val correct = round.outsiderGuessWord == round.secretWord
                     LiquidGlassChip(
-                        text = if (correct) "خمّنها صح!" else "خمّن: ${round.outsiderGuessWord}",
+                        text = if (correct) {
+                            if (isEn) "Guessed it right!" else "خمّنها صح!"
+                        } else {
+                            if (isEn) "Guessed: ${round.outsiderGuessWord}" else "خمّن: ${round.outsiderGuessWord}"
+                        },
                         color = if (correct) AmberGold else RoseImposter,
                     )
                 }
@@ -1254,7 +1336,10 @@ private fun RoundSummaryPhase(
                                 )
                                 if (entry.wasOutsider) {
                                     Spacer(Modifier.width(8.dp))
-                                    LiquidGlassChip(text = "برا السالفة", color = RoseImposter)
+                                    LiquidGlassChip(
+                                        text = if (isEn) "Outsider" else "برا السالفة",
+                                        color = RoseImposter,
+                                    )
                                 }
                             }
                             Spacer(Modifier.height(2.dp))
@@ -1292,12 +1377,12 @@ private fun RoundSummaryPhase(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             LiquidGlassSecondaryButton(
-                text = "الرئيسية",
+                text = if (isEn) "Home" else "الرئيسية",
                 onClick = onExit,
                 modifier = Modifier.weight(1f),
             )
             LiquidGlassPrimaryButton(
-                text = "جولة جديدة",
+                text = if (isEn) "New Round" else "جولة جديدة",
                 icon = Icons.Rounded.Replay,
                 onClick = onPlayAgain,
                 modifier = Modifier

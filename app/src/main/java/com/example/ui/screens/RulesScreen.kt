@@ -38,7 +38,7 @@ import com.example.ui.theme.SoftIce
 import com.example.ui.theme.VioletAura
 
 @Composable
-fun RulesScreen() {
+fun RulesScreen(isEn: Boolean) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
@@ -49,15 +49,23 @@ fun RulesScreen() {
         ) {
             item {
                 SectionHeader(
-                    title = "قوانين اللعبة وطريقة الفوز",
-                    subtitle = "كل ما تحتاجه لتكون محترفاً في التمويه وكشف الكذابين",
+                    title = if (isEn) "Game Rules & How to Win" else "قوانين اللعبة وطريقة الفوز",
+                    subtitle = if (isEn) {
+                        "Everything you need to master bluffing and spot the outsider"
+                    } else {
+                        "كل ما تحتاجه لتكون محترفاً في التمويه وكشف الكذابين"
+                    },
                 )
             }
 
             item {
                 RuleCard(
-                    title = "1. النمط الكلاسيكي (الأسئلة والتحجير)",
-                    body = "كل اللاعبين يعرفون الكلمة السرية إلا شخصاً واحداً (أو أكثر) يكون «برا السالفة». اسألوا بعض أسئلة غير مباشرة بحيث تثبتون أنكم فاهمين بدون ما تفضحون الكلمة، ثم صوّتوا على المشتبه به!",
+                    title = if (isEn) "1. Classic Mode (Questions & Bluffing)" else "1. النمط الكلاسيكي (الأسئلة والتحجير)",
+                    body = if (isEn) {
+                        "All players know the secret word except one (or more) outsider. Ask clever indirect questions to prove you know it without exposing it, then vote for the suspect!"
+                    } else {
+                        "كل اللاعبين يعرفون الكلمة السرية إلا شخصاً واحداً (أو أكثر) يكون «برا السالفة». اسألوا بعض أسئلة غير مباشرة بحيث تثبتون أنكم فاهمين بدون ما تفضحون الكلمة، ثم صوّتوا على المشتبه به!"
+                    },
                     icon = Icons.Rounded.Forum,
                     color = ElectricCyan,
                 )
@@ -65,8 +73,12 @@ fun RulesScreen() {
 
             item {
                 RuleCard(
-                    title = "2. نمط الأجوبة السرية",
-                    body = "يمرر الجوال ويجاوب كل لاعب سراً على سؤال يخص السالفة، بينما يحصل اللي برا السالفة على سؤال تمويهي عام! بعدها تنعرض كل الإجابات أمام الجميع لتبدأ الشكوك والضحك.",
+                    title = if (isEn) "2. Secret Answers Mode" else "2. نمط الأجوبة السرية",
+                    body = if (isEn) {
+                        "Each player secretly answers a question about the word, while the outsider receives a tricky decoy question! Everyone's answers reveal together to trigger hilarious debates."
+                    } else {
+                        "يمرر الجوال ويجاوب كل لاعب سراً على سؤال يخص السالفة، بينما يحصل اللي برا السالفة على سؤال تمويهي عام! بعدها تنعرض كل الإجابات أمام الجميع لتبدأ الشكوك والضحك."
+                    },
                     icon = Icons.Rounded.QuestionAnswer,
                     color = VioletAura,
                 )
@@ -74,8 +86,12 @@ fun RulesScreen() {
 
             item {
                 RuleCard(
-                    title = "3. نمط الرسم الجماعي",
-                    body = "يرسم كل لاعب بدوره جزءاً صغيراً من السالفة على نفس اللوحة خلال ثوانٍ معدودة. اللي برا السالفة مضطر يرسم على عماها ويحاول يكمل الرسمة بدون ما يخربها أو ينكشف!",
+                    title = if (isEn) "3. Group Drawing Mode" else "3. نمط الرسم الجماعي",
+                    body = if (isEn) {
+                        "Players take turns drawing part of the word on one shared canvas. The outsider draws blindly trying not to ruin the sketch or get caught!"
+                    } else {
+                        "يرسم كل لاعب بدوره جزءاً صغيراً من السالفة على نفس اللوحة خلال ثوانٍ معدودة. اللي برا السالفة مضطر يرسم على عماها ويحاول يكمل الرسمة بدون ما يخربها أو ينكشف!"
+                    },
                     icon = Icons.Rounded.Brush,
                     color = NeonTeal,
                 )
@@ -83,8 +99,12 @@ fun RulesScreen() {
 
             item {
                 RuleCard(
-                    title = "4. حساب النقاط",
-                    body = "• داخل السالفة: +100 نقطة إذا صوّت للمخادع الصحيح.\n• برا السالفة: +100 نقطة إذا نجحت بالتمويه ولم تحصل على أعلى أصوات، و+100 نقطة إضافية إذا خمّنت الكلمة السرية في النهاية!",
+                    title = if (isEn) "4. Scoring System" else "4. حساب النقاط",
+                    body = if (isEn) {
+                        "• Insiders: +100 pts when voting for the true outsider.\n• Outsider: +100 pts if you escape top votes, plus +100 bonus pts if you guess the secret word at the end!"
+                    } else {
+                        "• داخل السالفة: +100 نقطة إذا صوّت للمخادع الصحيح.\n• برا السالفة: +100 نقطة إذا نجحت بالتمويه ولم تحصل على أعلى أصوات، و+100 نقطة إضافية إذا خمّنت الكلمة السرية في النهاية!"
+                    },
                     icon = Icons.Rounded.EmojiEvents,
                     color = AmberGold,
                 )
@@ -92,8 +112,12 @@ fun RulesScreen() {
 
             item {
                 RuleCard(
-                    title = "5. وضع الفوضى (Chaos Mode)",
-                    body = "يمكنك تفعيله من الإعدادات! يضيف احتمالية مفاجئة أن يكون كل اللاعبين «برا السالفة» في نفس الجولة لتشتعل الجلسة بالشكوك والضحك.",
+                    title = if (isEn) "5. Chaos Mode" else "5. وضع الفوضى (Chaos Mode)",
+                    body = if (isEn) {
+                        "Enable it in Settings! Gives a surprise chance that EVERY player in the round is outside the secret word for maximum paranoia."
+                    } else {
+                        "يمكنك تفعيله من الإعدادات! يضيف احتمالية مفاجئة أن يكون كل اللاعبين «برا السالفة» في نفس الجولة لتشتعل الجلسة بالشكوك والضحك."
+                    },
                     icon = Icons.Rounded.AutoAwesome,
                     color = RoseImposter,
                 )
@@ -101,8 +125,12 @@ fun RulesScreen() {
 
             item {
                 RuleCard(
-                    title = "نصيحة للمحترفين",
-                    body = "إذا كنت برا السالفة: لا تسأل أسئلة عامة جداً مثل «هل هو حلو؟» بل استغل إجابات اللي قبلك وابنِ عليها إجابتك بثقة!",
+                    title = if (isEn) "Pro Bluffing Tip" else "نصيحة للمحترفين",
+                    body = if (isEn) {
+                        "If you're the outsider, avoid overly vague questions and instead build naturally on what previous players said!"
+                    } else {
+                        "إذا كنت برا السالفة: لا تسأل أسئلة عامة جداً مثل «هل هو حلو؟» بل استغل إجابات اللي قبلك وابنِ عليها إجابتك بثقة!"
+                    },
                     icon = Icons.Rounded.Lightbulb,
                     color = EmeraldSuccess,
                 )

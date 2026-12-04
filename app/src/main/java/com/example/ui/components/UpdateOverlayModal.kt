@@ -76,8 +76,10 @@ import com.example.ui.theme.VioletAura
 @Composable
 fun UpdateOverlayModal(
     state: UpdateUiState,
+    isEn: Boolean,
     onStartDownload: () -> Unit,
     onCancelDownload: () -> Unit,
+    onRetryCheck: () -> Unit,
     onInstallOrOpen: () -> Intent?,
     onDismiss: () -> Unit,
 ) {
@@ -155,12 +157,12 @@ fun UpdateOverlayModal(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             val statusText = when (state.status) {
-                                UpdateStatus.CHECKING -> "جاري التحقق من التحديثات..."
-                                UpdateStatus.AVAILABLE -> "تحديث جديد جاهز للتنزيل!"
-                                UpdateStatus.DOWNLOADING -> "جاري تنزيل التحديث..."
-                                UpdateStatus.READY_TO_INSTALL -> "اكتمل تنزيل التحديث!"
-                                UpdateStatus.UP_TO_DATE -> "تطبيقك على أحدث إصدار"
-                                UpdateStatus.ERROR -> "تعذر التحقق من التحديث"
+                                UpdateStatus.CHECKING -> if (isEn) "Checking for updates..." else "جاري التحقق من التحديثات..."
+                                UpdateStatus.AVAILABLE -> if (isEn) "New update ready!" else "تحديث جديد جاهز للتنزيل!"
+                                UpdateStatus.DOWNLOADING -> if (isEn) "Downloading update..." else "جاري تنزيل التحديث..."
+                                UpdateStatus.READY_TO_INSTALL -> if (isEn) "Update downloaded!" else "اكتمل تنزيل التحديث!"
+                                UpdateStatus.UP_TO_DATE -> if (isEn) "App is up to date" else "تطبيقك على أحدث إصدار"
+                                UpdateStatus.ERROR -> if (isEn) "Update failed" else "تعذر إتمام التحديث"
                                 UpdateStatus.HIDDEN -> ""
                             }
                             Text(
@@ -170,7 +172,7 @@ fun UpdateOverlayModal(
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "الإصدار المثبت حالياً: ${state.installedVersion}",
+                                text = if (isEn) "Installed: ${state.installedVersion}" else "الإصدار المثبت حالياً: ${state.installedVersion}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ElectricCyan,
                             )
@@ -179,7 +181,7 @@ fun UpdateOverlayModal(
                             IconButton(onClick = onDismiss) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "إغلاق",
+                                    contentDescription = if (isEn) "Close" else "إغلاق",
                                     tint = SoftIce,
                                 )
                             }
@@ -224,7 +226,15 @@ fun UpdateOverlayModal(
                             strokeWidth = 3.dp,
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text("يتم الاتصال بخادم التحديثات...", color = SoftIce)
+                        Text(if (isEn) "Connecting to update server..." else "يتم الاتصال بخادم التحديثات...", color = SoftIce)
+                    }
+                } else if (state.status == UpdateStatus.ERROR && state.errorMessage != null) {
+                    LiquidGlassCard(accentColor = RoseImposter, contentPadding = PaddingValues(14.dp)) {
+                        Text(
+                            text = state.errorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoseImposter,
+                        )
                     }
                 } else {
                     LiquidGlassCard(accentColor = NeonTeal, contentPadding = PaddingValues(14.dp)) {
@@ -235,9 +245,10 @@ fun UpdateOverlayModal(
                         ) {
                             Text(
                                 text = when (state.status) {
-                                    UpdateStatus.DOWNLOADING -> "جاري التنزيل..."
-                                    UpdateStatus.READY_TO_INSTALL -> "جاهز للتثبيت"
-                                    else -> "في انتظار بدء التنزيل"
+                                    UpdateStatus.DOWNLOADING -> if (isEn) "Downloading..." else "جاري التنزيل..."
+                                    UpdateStatus.READY_TO_INSTALL -> if (isEn) "Ready to install" else "جاهز للتثبيت"
+                                    UpdateStatus.UP_TO_DATE -> if (isEn) "Fully updated" else "الإصدار محدث بالكامل"
+                                    else -> if (isEn) "Waiting to download" else "في انتظار بدء التنزيل"
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 color = SoftIce,
@@ -260,7 +271,11 @@ fun UpdateOverlayModal(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "تم تنزيل ${state.downloadedMb} MB | الحجم الكلي: ${state.totalSizeMb} MB",
+                            text = if (isEn) {
+                                "Downloaded ${state.downloadedMb} MB | Total: ${state.totalSizeMb} MB"
+                            } else {
+                                "تم تنزيل ${state.downloadedMb} MB | الحجم الكلي: ${state.totalSizeMb} MB"
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MutedSlate,
                         )
@@ -270,7 +285,7 @@ fun UpdateOverlayModal(
                 // Changelog Section ("ما تم إضافته أو تحديثه")
                 LiquidGlassCard(accentColor = VioletAura, contentPadding = PaddingValues(14.dp)) {
                     Text(
-                        text = "ما تم إضافته أو تحديثه",
+                        text = if (isEn) "What's New & Updated" else "ما تم إضافته أو تحديثه",
                         style = MaterialTheme.typography.titleMedium,
                         color = ElectricCyan,
                     )
@@ -294,7 +309,7 @@ fun UpdateOverlayModal(
                 when (state.status) {
                     UpdateStatus.AVAILABLE -> {
                         LiquidGlassPrimaryButton(
-                            text = "بدء تنزيل التحديث (${state.totalSizeMb} MB)",
+                            text = if (isEn) "Download Update (${state.totalSizeMb} MB)" else "بدء تنزيل التحديث (${state.totalSizeMb} MB)",
                             icon = Icons.Rounded.CloudDownload,
                             onClick = onStartDownload,
                             modifier = Modifier
@@ -305,7 +320,7 @@ fun UpdateOverlayModal(
 
                     UpdateStatus.DOWNLOADING -> {
                         LiquidGlassSecondaryButton(
-                            text = "إلغاء التنزيل",
+                            text = if (isEn) "Cancel Download" else "إلغاء التنزيل",
                             icon = Icons.Rounded.Close,
                             tint = RoseImposter,
                             onClick = onCancelDownload,
@@ -317,7 +332,7 @@ fun UpdateOverlayModal(
 
                     UpdateStatus.READY_TO_INSTALL -> {
                         LiquidGlassPrimaryButton(
-                            text = "تثبيت التحديث الآن",
+                            text = if (isEn) "Install Update Now" else "تثبيت التحديث الآن",
                             icon = Icons.Rounded.InstallMobile,
                             onClick = {
                                 val installIntent = onInstallOrOpen()
@@ -337,9 +352,29 @@ fun UpdateOverlayModal(
                         )
                     }
 
+                    UpdateStatus.ERROR -> {
+                        LiquidGlassPrimaryButton(
+                            text = if (isEn) "Retry" else "إعادة المحاولة",
+                            icon = Icons.Rounded.CloudDownload,
+                            onClick = onRetryCheck,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        LiquidGlassSecondaryButton(
+                            text = if (isEn) "Open Official Download Page" else "فتح صفحة التحميل الرسمية",
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(state.pageUrl))
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
                     else -> {
                         LiquidGlassSecondaryButton(
-                            text = "إغلاق",
+                            text = if (isEn) "Close" else "إغلاق",
                             onClick = onDismiss,
                             modifier = Modifier.fillMaxWidth(),
                         )

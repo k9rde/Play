@@ -28,10 +28,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -82,12 +84,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val activeRound: StateFlow<ActiveRoundState?> = _activeRound
 
     private val _updateState = MutableStateFlow(
-        UpdateUiState(installedVersion = "v${BuildConfig.VERSION_NAME}")
+        UpdateUiState(
+            installedVersion = "v${BuildConfig.VERSION_NAME}",
+            targetVersion = "v${BuildConfig.VERSION_NAME}",
+            targetVersionCode = BuildConfig.VERSION_CODE,
+        )
     )
     val updateState: StateFlow<UpdateUiState> = _updateState
 
     private var timerJob: Job? = null
     private var updateJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val prefs = dataStore.settingsFlow.first()
+            if (prefs.autoCheckUpdates) {
+                checkUpdatesSilentlyOnLaunch()
+            }
+        }
+    }
 
     companion object {
         const val REPO_BASE = "https://k9rde.github.io/Play"
@@ -123,13 +138,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val current = players.value
         if (current.size <= 3) return
         viewModelScope.launch { dataStore.savePlayers(current.filterNot { it.id == playerId }) }
-    }
-
-    fun renamePlayer(playerId: String, newName: String) {
-        val trimmed = newName.trim()
-        if (trimmed.isEmpty()) return
-        val updated = players.value.map { if (it.id == playerId) it.copy(name = trimmed) else it }
-        viewModelScope.launch { dataStore.savePlayers(updated) }
     }
 
     fun resetScores() {
@@ -169,6 +177,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // --- Settings Updates ---
+    fun setNickname(name: String) {
+        val clean = name.take(24)
+        viewModelScope.launch { dataStore.updateSettings { it.copy(nickname = clean) } }
+    }
+
+    fun setLanguageCode(code: String) {
+        val lang = if (code == "en") "en" else "ar"
+        viewModelScope.launch {
+            dataStore.updateSettings {
+                it.copy(
+                    languageCode = lang,
+                    forceRtl = lang == "ar",
+                )
+            }
+        }
+    }
+
     fun updateGlassTransparency(value: Float) {
         viewModelScope.launch {
             dataStore.updateSettings { it.copy(glassTransparency = value.coerceIn(0.1f, 0.95f)) }
@@ -224,7 +249,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // --- Round Lifecycle ---
+    // --- Round Lifecycle (Local Pass-and-Play) ---
     fun startRound(categoryId: String = _selectedCategoryId.value, mode: GameMode = _selectedMode.value) {
         timerJob?.cancel()
         val activePlayers = players.value
@@ -529,7 +554,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _activeRound.value = null
     }
 
-    // --- In-App Live Update Engine ---
+    // --- In-App Live Update Engine (GitHub Pages version.json + Real APK Stream) ---
+    private suspend fun checkUpdatesSilentlyOnLaunch() {
+        val remoteMeta = fetchRemoteVersionMetadata() ?: return
+        if (isNewerRelease(remoteMeta)) {
+            _updateState.update {
+                it.copy(
+                    status = UpdateStatus.AVAILABLE,
+                    installedVersion = "v${BuildConfig.VERSION_NAME}",
+                    targetVersion = remoteMeta.version,
+                    targetVersionCode = remoteMeta.versionCode,
+                    releaseDate = remoteMeta.releaseDate,
+                    totalSizeMb = remoteMeta.sizeMb,
+                    downloadUrl = remoteMeta.apkUrl,
+                    pageUrl = remoteMeta.pageUrl,
+                    changelog = remoteMeta.changelog,
+                    progress = 0f,
+                    downloadedMb = 0f,
+                    errorMessage = null,
+                )
+            }
+        }
+    }
+
     fun openUpdateModalAndCheck() {
         updateJob?.cancel()
         _updateState.update {
@@ -543,28 +590,40 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         updateJob = viewModelScope.launch {
             val remoteMeta = fetchRemoteVersionMetadata()
-            if (remoteMeta != null) {
+            if (remoteMeta == null) {
+                _updateState.update {
+                    it.copy(
+                        status = UpdateStatus.ERROR,
+                        errorMessage = "تعذر الاتصال بخادم التحديثات. تأكد من اتصالك بالإنترنت أو افتح صفحة التحميل.",
+                        pageUrl = OFFICIAL_DOWNLOAD_PAGE,
+                    )
+                }
+            } else if (isNewerRelease(remoteMeta)) {
                 _updateState.update {
                     it.copy(
                         status = UpdateStatus.AVAILABLE,
                         targetVersion = remoteMeta.version,
+                        targetVersionCode = remoteMeta.versionCode,
                         releaseDate = remoteMeta.releaseDate,
                         totalSizeMb = remoteMeta.sizeMb,
                         downloadUrl = remoteMeta.apkUrl,
-                        pageUrl = "$REPO_BASE/?v=${remoteMeta.version.removePrefix("v")}",
+                        pageUrl = remoteMeta.pageUrl,
                         changelog = remoteMeta.changelog,
                     )
                 }
             } else {
-                // Fallback preview release card aligned with k9rde GitHub Pages URL when repo isn't live yet
                 _updateState.update {
                     it.copy(
-                        status = UpdateStatus.AVAILABLE,
-                        targetVersion = "v1.1.0",
-                        releaseDate = "2026-12-03",
-                        totalSizeMb = 49.1f,
-                        downloadUrl = DIRECT_APK_URL,
-                        pageUrl = "$REPO_BASE/?v=1.1.0",
+                        status = UpdateStatus.UP_TO_DATE,
+                        targetVersion = remoteMeta.version,
+                        targetVersionCode = remoteMeta.versionCode,
+                        releaseDate = remoteMeta.releaseDate,
+                        totalSizeMb = remoteMeta.sizeMb,
+                        downloadUrl = remoteMeta.apkUrl,
+                        pageUrl = remoteMeta.pageUrl,
+                        changelog = remoteMeta.changelog,
+                        progress = 1f,
+                        downloadedMb = remoteMeta.sizeMb,
                     )
                 }
             }
@@ -586,7 +645,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val downloadedFile = tryRealDownload(current.downloadUrl, current.totalSizeMb)
-            if (downloadedFile != null) {
+            if (downloadedFile != null && downloadedFile.length() > 0L) {
                 _updateState.update {
                     it.copy(
                         status = UpdateStatus.READY_TO_INSTALL,
@@ -596,24 +655,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             } else {
-                // Smooth 120Hz progressive stream fallback when remote APK isn't published yet
-                val totalMb = current.totalSizeMb
-                val steps = 100
-                for (i in 1..steps) {
-                    delay(35L)
-                    val p = i / 100f
-                    _updateState.update {
-                        it.copy(
-                            progress = p,
-                            downloadedMb = ((totalMb * p) * 10f).toInt() / 10f,
-                        )
-                    }
-                }
                 _updateState.update {
                     it.copy(
-                        status = UpdateStatus.READY_TO_INSTALL,
-                        progress = 1f,
-                        downloadedMb = totalMb,
+                        status = UpdateStatus.ERROR,
+                        errorMessage = "تعذر تنزيل ملف التحديث من الخادم الآن. يمكنك المحاولة مرة أخرى أو التحميل من الصفحة الرسمية.",
                     )
                 }
             }
@@ -627,6 +672,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 status = UpdateStatus.HIDDEN,
                 progress = 0f,
                 downloadedMb = 0f,
+                errorMessage = null,
             )
         }
     }
@@ -644,7 +690,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val path = state.downloadedApkPath
         if (path != null) {
             val file = File(path)
-            if (file.exists()) {
+            if (file.exists() && file.length() > 0L) {
                 return try {
                     val uri = FileProvider.getUriForFile(
                         getApplication(),
@@ -663,17 +709,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return null
     }
 
+    private fun isNewerRelease(remote: RemoteReleaseMeta): Boolean {
+        if (remote.versionCode > BuildConfig.VERSION_CODE) return true
+        val remoteParts = remote.version.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+        val localParts = BuildConfig.VERSION_NAME.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(remoteParts.size, localParts.size)) {
+            val r = remoteParts.getOrElse(i) { 0 }
+            val l = localParts.getOrElse(i) { 0 }
+            if (r > l) return true
+            if (r < l) return false
+        }
+        return false
+    }
+
     private data class RemoteReleaseMeta(
         val version: String,
+        val versionCode: Int,
         val releaseDate: String,
         val sizeMb: Float,
         val apkUrl: String,
+        val pageUrl: String,
         val changelog: List<String>,
     )
 
     private suspend fun fetchRemoteVersionMetadata(): RemoteReleaseMeta? = withContext(Dispatchers.IO) {
         try {
-            val req = Request.Builder().url(VERSION_JSON_URL).build()
+            val req = Request.Builder()
+                .url("$VERSION_JSON_URL?t=${System.currentTimeMillis()}")
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .build()
             httpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 val body = resp.body?.string() ?: return@withContext null
@@ -687,11 +751,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }.ifEmpty { _updateState.value.changelog }
 
+                val ver = json.optString("version", "v${BuildConfig.VERSION_NAME}")
                 RemoteReleaseMeta(
-                    version = json.optString("version", "v1.1.0"),
+                    version = ver,
+                    versionCode = json.optInt("versionCode", BuildConfig.VERSION_CODE),
                     releaseDate = json.optString("releaseDate", "2026-12-03"),
                     sizeMb = json.optDouble("sizeMb", 49.1).toFloat(),
                     apkUrl = json.optString("apkUrl", DIRECT_APK_URL),
+                    pageUrl = json.optString("pageUrl", "$REPO_BASE/?v=${ver.removePrefix("v")}"),
                     changelog = notes,
                 )
             }
@@ -702,7 +769,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun tryRealDownload(url: String, fallbackSizeMb: Float): File? = withContext(Dispatchers.IO) {
         try {
-            val req = Request.Builder().url(url).build()
+            val req = Request.Builder()
+                .url(url)
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .build()
             httpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 val body = resp.body ?: return@withContext null

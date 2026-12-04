@@ -103,21 +103,28 @@ fun SettingsScreen(
     onToggleSoundEffects: (Boolean) -> Unit,
     onToggleHaptics: (Boolean) -> Unit,
     onToggleForceRtl: (Boolean) -> Unit,
+    onToggleLanguage: () -> Unit,
+    onOpenVipPerks: () -> Unit,
     onCheckUpdates: () -> Unit,
     onResetScores: () -> Unit,
     onClearAllData: () -> Unit,
 ) {
     val context = LocalContext.current
+    val isEn = settings.languageCode == "en"
     var showResetDialog by remember { mutableStateOf(false) }
 
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             containerColor = MidnightOcean,
-            title = { Text("مسح جميع البيانات؟", color = PureWhite) },
+            title = { Text(if (isEn) "Clear All Data?" else "مسح جميع البيانات؟", color = PureWhite) },
             text = {
                 Text(
-                    "سيتم مسح أسماء اللاعبين، النقاط، الحزم المخصصة، وإرجاع الإعدادات للافتراضي.",
+                    text = if (isEn) {
+                        "Player names, scores, custom packs, and settings will be reset to defaults."
+                    } else {
+                        "سيتم مسح أسماء اللاعبين، النقاط، الحزم المخصصة، وإرجاع الإعدادات للافتراضي."
+                    },
                     color = SoftIce,
                 )
             },
@@ -126,12 +133,12 @@ fun SettingsScreen(
                     showResetDialog = false
                     onClearAllData()
                 }) {
-                    Text("مسح الكل", color = RoseImposter)
+                    Text(if (isEn) "Clear All" else "مسح الكل", color = RoseImposter)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("إلغاء", color = ElectricCyan)
+                    Text(if (isEn) "Cancel" else "إلغاء", color = ElectricCyan)
                 }
             },
         )
@@ -147,8 +154,8 @@ fun SettingsScreen(
         ) {
             item(key = "settings_header") {
                 SectionHeader(
-                    title = "الإعدادات والتحكم الكامل",
-                    subtitle = "خصص الشفافية الزجاجية، قوانين اللعب، والتحديثات",
+                    title = if (isEn) "Settings & Full Control" else "الإعدادات والتحكم الكامل",
+                    subtitle = if (isEn) "Customize Liquid Glass, game timers, language & updates" else "خصص الشفافية الزجاجية، قوانين اللعب، والتحديثات",
                 )
             }
 
@@ -164,9 +171,9 @@ fun SettingsScreen(
                             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = ElectricCyan)
                             Spacer(Modifier.width(8.dp))
                             Column {
-                                Text("التحديثات والإصدار", style = MaterialTheme.typography.titleLarge, color = PureWhite)
+                                Text(if (isEn) "Updates & Version" else "التحديثات والإصدار", style = MaterialTheme.typography.titleLarge, color = PureWhite)
                                 Text(
-                                    text = "الإصدار الحالي: v${BuildConfig.VERSION_NAME}",
+                                    text = if (isEn) "Current version: v${BuildConfig.VERSION_NAME}" else "الإصدار الحالي: v${BuildConfig.VERSION_NAME}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = NeonTeal,
                                 )
@@ -177,7 +184,7 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(12.dp))
                     LiquidGlassPrimaryButton(
-                        text = "التحقق من التحديثات",
+                        text = if (isEn) "Check for Updates" else "التحقق من التحديثات",
                         icon = Icons.Rounded.SystemUpdate,
                         onClick = onCheckUpdates,
                         modifier = Modifier
@@ -187,25 +194,36 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(10.dp))
                     SettingSwitchRow(
-                        title = "التحقق التلقائي من التحديثات",
-                        subtitle = "فحص وجود إصدار جديد عبر GitHub Pages تلقائياً",
+                        title = if (isEn) "Auto-Check Updates" else "التحقق التلقائي من التحديثات",
+                        subtitle = if (isEn) "Automatically check GitHub Pages for new releases" else "فحص وجود إصدار جديد عبر GitHub Pages تلقائياً",
                         checked = settings.autoCheckUpdates,
                         onCheckedChange = onToggleAutoUpdate,
                     )
 
                     Spacer(Modifier.height(6.dp))
-                    LiquidGlassSecondaryButton(
-                        text = "صفحة التحميل الرسمية (GitHub Pages)",
-                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(GameViewModel.OFFICIAL_DOWNLOAD_PAGE))
-                                )
-                            }
-                        },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LiquidGlassSecondaryButton(
+                            text = if (isEn) "Download Page" else "صفحة التحميل الرسمية",
+                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(GameViewModel.OFFICIAL_DOWNLOAD_PAGE))
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        LiquidGlassSecondaryButton(
+                            text = if (isEn) "Free VIP Gift ✨" else "مزايا VIP مجاناً ✨",
+                            tint = AmberGold,
+                            onClick = onOpenVipPerks,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
@@ -215,7 +233,7 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Opacity, contentDescription = null, tint = ElectricCyan)
                         Spacer(Modifier.width(8.dp))
-                        Text("مظهر Liquid Glass والشفافية", style = MaterialTheme.typography.titleLarge, color = PureWhite)
+                        Text(if (isEn) "Liquid Glass & Language" else "مظهر Liquid Glass واللغة", style = MaterialTheme.typography.titleLarge, color = PureWhite)
                     }
                     Spacer(Modifier.height(10.dp))
 
@@ -224,7 +242,7 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("شفافية البطاقات الزجاجية", style = MaterialTheme.typography.titleMedium, color = SoftIce)
+                        Text(if (isEn) "Glass Card Opacity" else "شفافية البطاقات الزجاجية", style = MaterialTheme.typography.titleMedium, color = SoftIce)
                         Text("$transparencyPct%", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
                     }
                     Slider(
@@ -244,19 +262,19 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         LiquidGlassChip(
-                            text = "شفاف كريستالي",
+                            text = if (isEn) "Crystal" else "شفاف كريستالي",
                             selected = settings.glassTransparency < 0.35f,
                             color = ElectricCyan,
                             onClick = { onTransparencyChange(0.22f) },
                         )
                         LiquidGlassChip(
-                            text = "زجاجي متوازن",
+                            text = if (isEn) "Balanced" else "زجاجي متوازن",
                             selected = settings.glassTransparency in 0.35f..0.7f,
                             color = NeonTeal,
                             onClick = { onTransparencyChange(0.55f) },
                         )
                         LiquidGlassChip(
-                            text = "زجاجي عميق",
+                            text = if (isEn) "Deep Frost" else "زجاجي عميق",
                             selected = settings.glassTransparency > 0.7f,
                             color = VioletAura,
                             onClick = { onTransparencyChange(0.85f) },
@@ -275,7 +293,7 @@ fun SettingsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.BlurOn, contentDescription = null, tint = NeonTeal, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("شدة الضبابية الخلفية", style = MaterialTheme.typography.titleMedium, color = SoftIce)
+                            Text(if (isEn) "Backdrop Blur Intensity" else "شدة الضبابية الخلفية", style = MaterialTheme.typography.titleMedium, color = SoftIce)
                         }
                         Text("$blurPct%", style = MaterialTheme.typography.titleMedium, color = NeonTeal)
                     }
@@ -291,16 +309,23 @@ fun SettingsScreen(
                     )
 
                     SettingSwitchRow(
-                        title = "حركة فائقة السلاسة 120Hz",
-                        subtitle = "تشغيل مؤثرات GPU الفائقة على الشاشات السريعة",
+                        title = if (isEn) "Ultra-Smooth 120Hz Motion" else "حركة فائقة السلاسة 120Hz",
+                        subtitle = if (isEn) "GPU-accelerated animations on high refresh displays" else "تشغيل مؤثرات GPU الفائقة على الشاشات السريعة",
                         checked = settings.smooth120Hz,
                         onCheckedChange = onToggleSmooth120Hz,
                         icon = Icons.Rounded.Speed,
                     )
 
                     SettingSwitchRow(
-                        title = "واجهة عربية (RTL)",
-                        subtitle = "توجيه جميع العناصر والقوائم من اليمين لليسار",
+                        title = if (isEn) "English Interface" else "الواجهة الإنجليزية (English)",
+                        subtitle = if (isEn) "Switch full app language between English & Arabic" else "تحويل كامل التطبيق بين العربية والإنجليزية",
+                        checked = isEn,
+                        onCheckedChange = { onToggleLanguage() },
+                    )
+
+                    SettingSwitchRow(
+                        title = if (isEn) "Right-to-Left (RTL) Layout" else "واجهة عربية (RTL)",
+                        subtitle = if (isEn) "Force right-to-left directional layout" else "توجيه جميع العناصر والقوائم من اليمين لليسار",
                         checked = settings.forceRtl,
                         onCheckedChange = onToggleForceRtl,
                     )
@@ -313,16 +338,16 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Settings, contentDescription = null, tint = NeonTeal)
                         Spacer(Modifier.width(8.dp))
-                        Text("تحكم قواعد اللعب", style = MaterialTheme.typography.titleLarge, color = PureWhite)
+                        Text(if (isEn) "Gameplay Rules" else "تحكم قواعد اللعب", style = MaterialTheme.typography.titleLarge, color = PureWhite)
                     }
                     Spacer(Modifier.height(12.dp))
 
-                    Text("مؤقت النقاش (النمط الكلاسيكي)", style = MaterialTheme.typography.titleMedium, color = SoftIce)
+                    Text(if (isEn) "Discussion Timer (Classic)" else "مؤقت النقاش (النمط الكلاسيكي)", style = MaterialTheme.typography.titleMedium, color = SoftIce)
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(60, 120, 180, 240).forEach { sec ->
                             LiquidGlassChip(
-                                text = "${sec / 60} د",
+                                text = if (isEn) "${sec / 60}m" else "${sec / 60} د",
                                 icon = Icons.Rounded.Timer,
                                 selected = settings.discussionSeconds == sec,
                                 color = ElectricCyan,
@@ -332,12 +357,12 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    Text("مدة دور الرسم لكل لاعب", style = MaterialTheme.typography.titleMedium, color = SoftIce)
+                    Text(if (isEn) "Drawing Turn Duration" else "مدة دور الرسم لكل لاعب", style = MaterialTheme.typography.titleMedium, color = SoftIce)
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(10, 15, 20, 30).forEach { sec ->
                             LiquidGlassChip(
-                                text = "$sec ث",
+                                text = if (isEn) "${sec}s" else "$sec ث",
                                 selected = settings.drawingTurnSeconds == sec,
                                 color = NeonTeal,
                                 onClick = { onSetDrawingSeconds(sec) },
@@ -346,10 +371,10 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    Text("عدد الأشخاص «برا السالفة»", style = MaterialTheme.typography.titleMedium, color = SoftIce)
+                    Text(if (isEn) "Number of Outsiders" else "عدد الأشخاص «برا السالفة»", style = MaterialTheme.typography.titleMedium, color = SoftIce)
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0 to "تلقائي", 1 to "1", 2 to "2", 3 to "3").forEach { (cnt, label) ->
+                        listOf(0 to (if (isEn) "Auto" else "تلقائي"), 1 to "1", 2 to "2", 3 to "3").forEach { (cnt, label) ->
                             LiquidGlassChip(
                                 text = label,
                                 selected = settings.outsiderCount == cnt,
@@ -364,21 +389,21 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
 
                     SettingSwitchRow(
-                        title = "وضع الفوضى (Chaos Mode)",
-                        subtitle = "احتمال مفاجئ أن يكون جميع اللاعبين برا السالفة!",
+                        title = if (isEn) "Chaos Mode" else "وضع الفوضى (Chaos Mode)",
+                        subtitle = if (isEn) "Surprise chance that every player is an outsider!" else "احتمال مفاجئ أن يكون جميع اللاعبين برا السالفة!",
                         checked = settings.chaosMode,
                         onCheckedChange = onToggleChaosMode,
                         icon = Icons.Rounded.AutoAwesome,
                     )
                     SettingSwitchRow(
-                        title = "الاهتزاز التفاعلي (Haptics)",
-                        subtitle = "نبضة خفيفة عند كشف الدور والتصويت",
+                        title = if (isEn) "Haptic Feedback" else "الاهتزاز التفاعلي (Haptics)",
+                        subtitle = if (isEn) "Subtle tap feedback when revealing cards & voting" else "نبضة خفيفة عند كشف الدور والتصويت",
                         checked = settings.hapticsEnabled,
                         onCheckedChange = onToggleHaptics,
                     )
                     SettingSwitchRow(
-                        title = "المؤثرات الصوتية",
-                        subtitle = "تنبيهات انتهاء المؤقت وكشف السالفة",
+                        title = if (isEn) "Sound Effects" else "المؤثرات الصوتية",
+                        subtitle = if (isEn) "Audio alerts on timers and round reveals" else "تنبيهات انتهاء المؤقت وكشف السالفة",
                         checked = settings.soundEffects,
                         onCheckedChange = onToggleSoundEffects,
                     )
@@ -388,21 +413,21 @@ fun SettingsScreen(
             // 4. Data & Reset Controls
             item(key = "data_controls") {
                 LiquidGlassCard(accentColor = AmberGold) {
-                    Text("إدارة البيانات والنقاط", style = MaterialTheme.typography.titleLarge, color = PureWhite)
+                    Text(if (isEn) "Data & Scores" else "إدارة البيانات والنقاط", style = MaterialTheme.typography.titleLarge, color = PureWhite)
                     Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         LiquidGlassSecondaryButton(
-                            text = "تصفير النقاط",
+                            text = if (isEn) "Reset Scores" else "تصفير النقاط",
                             icon = Icons.Rounded.Refresh,
                             tint = AmberGold,
                             onClick = onResetScores,
                             modifier = Modifier.weight(1f),
                         )
                         LiquidGlassSecondaryButton(
-                            text = "مسح البيانات",
+                            text = if (isEn) "Clear Data" else "مسح البيانات",
                             icon = Icons.Rounded.DeleteForever,
                             tint = RoseImposter,
                             onClick = { showResetDialog = true },

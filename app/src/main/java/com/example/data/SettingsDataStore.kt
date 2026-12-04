@@ -33,6 +33,9 @@ class SettingsDataStore(private val context: Context) {
         val SOUND_EFFECTS = booleanPreferencesKey("sound_effects")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val FORCE_RTL = booleanPreferencesKey("force_rtl")
+        val NICKNAME = stringPreferencesKey("nickname")
+        val LANGUAGE_CODE = stringPreferencesKey("language_code")
+        val LAST_ROOM_CODE = stringPreferencesKey("last_room_code")
         val PLAYERS_JSON = stringPreferencesKey("players_json")
         val CUSTOM_CATEGORIES_JSON = stringPreferencesKey("custom_categories_json")
     }
@@ -50,6 +53,9 @@ class SettingsDataStore(private val context: Context) {
             soundEffects = prefs[Keys.SOUND_EFFECTS] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             forceRtl = prefs[Keys.FORCE_RTL] ?: true,
+            nickname = prefs[Keys.NICKNAME] ?: "عبدالكريم",
+            languageCode = prefs[Keys.LANGUAGE_CODE] ?: "ar",
+            lastRoomCode = prefs[Keys.LAST_ROOM_CODE] ?: "",
         )
     }
 
@@ -77,6 +83,9 @@ class SettingsDataStore(private val context: Context) {
                 soundEffects = prefs[Keys.SOUND_EFFECTS] ?: true,
                 hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
                 forceRtl = prefs[Keys.FORCE_RTL] ?: true,
+                nickname = prefs[Keys.NICKNAME] ?: "عبدالكريم",
+                languageCode = prefs[Keys.LANGUAGE_CODE] ?: "ar",
+                lastRoomCode = prefs[Keys.LAST_ROOM_CODE] ?: "",
             )
             val updated = transform(current)
             prefs[Keys.GLASS_TRANSPARENCY] = updated.glassTransparency
@@ -90,6 +99,9 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.SOUND_EFFECTS] = updated.soundEffects
             prefs[Keys.HAPTICS_ENABLED] = updated.hapticsEnabled
             prefs[Keys.FORCE_RTL] = updated.forceRtl
+            prefs[Keys.NICKNAME] = updated.nickname
+            prefs[Keys.LANGUAGE_CODE] = updated.languageCode
+            prefs[Keys.LAST_ROOM_CODE] = updated.lastRoomCode
         }
     }
 
