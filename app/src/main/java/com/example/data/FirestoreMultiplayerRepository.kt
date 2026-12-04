@@ -355,7 +355,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         if (e is FirebaseFirestoreException) {
             return when (e.code) {
                 FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                    "لا تملك صلاحية تنفيذ هذه العملية أو أن الغرفة مغلقة."
+                    "خطأ صلاحيات: يرجى تسجيل الدخول بحساب Google مجدداً أو التأكد من توقيع التطبيق بشكل صحيح."
                 FirebaseFirestoreException.Code.NOT_FOUND ->
                     "الغرفة غير موجودة أو تم إغلاقها."
                 FirebaseFirestoreException.Code.UNAVAILABLE ->
@@ -632,6 +632,9 @@ class FirestoreMultiplayerRepository(context: Context) {
         totalRounds: Int = 3,
         selectedCategoryIds: List<String> = listOf("objects", "food", "animals", "adventure", "countries"),
     ): Result<String> {
+        if (authOrNull?.currentUser == null) {
+            return Result.failure(Exception("يرجى تسجيل الدخول بحساب Google أولاً لإنشاء غرفة أونلاين."))
+        }
         return try {
             val cleanName = hostName.trim().ifEmpty { "عبدالكريم" }.take(24)
             var code = generateRoomCode()
@@ -700,6 +703,9 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     suspend fun joinRoom(roomCodeInput: String, uid: String, playerName: String): Result<String> {
+        if (authOrNull?.currentUser == null) {
+            return Result.failure(Exception("يرجى تسجيل الدخول بحساب Google أولاً للانضمام لغرفة أونلاين."))
+        }
         return try {
             val code = roomCodeInput.trim().uppercase()
             if (!Regex("^[A-Z0-9]{4}$").matches(code)) {
