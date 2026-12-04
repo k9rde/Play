@@ -44,6 +44,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -87,17 +88,10 @@ class FirestoreMultiplayerRepository(context: Context) {
             "ميزة الغرف الأونلاين غير مفعّلة في هذه النسخة."
         )
 
-    private fun resolveWebClientId(): String? {
-        val resId = appContext.resources.getIdentifier(
-            "default_web_client_id",
-            "string",
-            appContext.packageName,
-        )
-        if (resId == 0) return null
-        return runCatching { appContext.getString(resId) }
+    private fun resolveWebClientId(): String? =
+        runCatching { appContext.getString(R.string.default_web_client_id) }
             .getOrNull()
             ?.takeIf { it.isNotBlank() }
-    }
 
     companion object {
         private const val TAG = "SalfahFirestoreRepo"
@@ -172,6 +166,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         firebaseAuth.currentUser?.let { return AuthResult.Success(it) }
         val serverClientId = resolveWebClientId() ?: return AuthResult.NoCredentials
         return try {
+            val activityCredManager = CredentialManager.create(activityContext)
             val option = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(true)
                 .setServerClientId(serverClientId)
@@ -180,7 +175,9 @@ class FirestoreMultiplayerRepository(context: Context) {
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build()
-            val response = credentialManager.getCredential(activityContext, request)
+            val response = withTimeoutOrNull(4_000L) {
+                activityCredManager.getCredential(activityContext, request)
+            } ?: return AuthResult.NoCredentials
             handleCredentialResponse(firebaseAuth, response.credential, isEn = false)
         } catch (ce: CancellationException) {
             throw ce
@@ -213,6 +210,7 @@ class FirestoreMultiplayerRepository(context: Context) {
             }
         )
 
+        val activityCredManager = CredentialManager.create(activityContext)
         val primaryStartMs = System.currentTimeMillis()
         var primaryError: Throwable? = null
         try {
@@ -220,7 +218,7 @@ class FirestoreMultiplayerRepository(context: Context) {
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build()
-            val response = credentialManager.getCredential(activityContext, request)
+            val response = activityCredManager.getCredential(activityContext, request)
             return handleCredentialResponse(firebaseAuth, response.credential, isEn)
         } catch (ce: CancellationException) {
             throw ce
@@ -256,7 +254,7 @@ class FirestoreMultiplayerRepository(context: Context) {
             val fallbackRequest = GetCredentialRequest.Builder()
                 .addCredentialOption(fallbackOption)
                 .build()
-            val response = credentialManager.getCredential(activityContext, fallbackRequest)
+            val response = activityCredManager.getCredential(activityContext, fallbackRequest)
             handleCredentialResponse(firebaseAuth, response.credential, isEn)
         } catch (ce: CancellationException) {
             throw ce
