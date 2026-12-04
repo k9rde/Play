@@ -236,7 +236,6 @@ data class AppSettings(
     val glassTransparency: Float = 0.55f,
     val blurIntensity: Float = 0.75f,
     val smooth120Hz: Boolean = true,
-    val autoCheckUpdates: Boolean = true,
     val discussionSeconds: Int = 120,
     val drawingTurnSeconds: Int = 15,
     val outsiderCount: Int = 1, // 0 = auto based on players
@@ -247,35 +246,4 @@ data class AppSettings(
     val nickname: String = "عبدالكريم",
     val languageCode: String = "ar",
     val lastRoomCode: String = "",
-)
-
-enum class UpdateStatus {
-    HIDDEN,
-    CHECKING,
-    AVAILABLE,
-    DOWNLOADING,
-    READY_TO_INSTALL,
-    UP_TO_DATE,
-    ERROR,
-}
-
-data class UpdateUiState(
-    val status: UpdateStatus = UpdateStatus.HIDDEN,
-    val installedVersion: String = "v1.0.0",
-    val targetVersion: String = "v1.0.0",
-    val targetVersionCode: Int = 1,
-    val releaseDate: String = "2026-12-03",
-    val totalSizeMb: Float = 49.1f,
-    val downloadedMb: Float = 0f,
-    val progress: Float = 0f,
-    val downloadUrl: String = "https://k9rde.github.io/Play/barra-alsalfah.apk",
-    val pageUrl: String = "https://k9rde.github.io/Play/?v=1.0.0",
-    val changelog: List<String> = listOf(
-        "أوضاع لعب أونلاين متعددة الجولات مع رمز غرفة ومشاركة QR.",
-        "دردشة نصية حية، وضع الشاشة TV، واختيار متعدد للباقات.",
-        "واجهة Liquid Glass كاملة بسلاسة 120Hz وتحكم بالشفافية.",
-        "فحص وتنزيل التحديثات الجديدة مباشرة من داخل التطبيق.",
-    ),
-    val errorMessage: String? = null,
-    val downloadedApkPath: String? = null,
 )

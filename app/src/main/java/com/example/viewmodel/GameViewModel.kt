@@ -1,11 +1,8 @@
 package com.example.viewmodel
 
 import android.app.Application
-import android.content.Intent
-import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
 import com.example.data.SalfahCatalog
 import com.example.data.SettingsDataStore
 import com.example.data.localizedInsiderPrompt
@@ -21,40 +18,22 @@ import com.example.model.GamePhase
 import com.example.model.Player
 import com.example.model.RoundScoreDelta
 import com.example.model.SalfahCategory
-import com.example.model.UpdateStatus
-import com.example.model.UpdateUiState
-import java.io.File
 import java.util.UUID
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.CacheControl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
 import kotlin.math.min
 import kotlin.random.Random
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dataStore = SettingsDataStore(application)
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .build()
 
     val settings: StateFlow<AppSettings> = dataStore.settingsFlow.stateIn(
         scope = viewModelScope,
@@ -94,32 +73,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeRound = MutableStateFlow<ActiveRoundState?>(null)
     val activeRound: StateFlow<ActiveRoundState?> = _activeRound
 
-    private val _updateState = MutableStateFlow(
-        UpdateUiState(
-            installedVersion = "v${BuildConfig.VERSION_NAME}",
-            targetVersion = "v${BuildConfig.VERSION_NAME}",
-            targetVersionCode = BuildConfig.VERSION_CODE,
-        )
-    )
-    val updateState: StateFlow<UpdateUiState> = _updateState
-
     private var timerJob: Job? = null
-    private var updateJob: Job? = null
-
-    init {
-        viewModelScope.launch {
-            val prefs = dataStore.settingsFlow.first()
-            if (prefs.autoCheckUpdates) {
-                checkUpdatesSilentlyOnLaunch()
-            }
-        }
-    }
 
     companion object {
         const val REPO_BASE = "https://k9rde.github.io/Play"
-        const val VERSION_JSON_URL = "$REPO_BASE/version.json"
-        const val OFFICIAL_DOWNLOAD_PAGE = "$REPO_BASE/?v=${BuildConfig.VERSION_NAME}"
-        const val DIRECT_APK_URL = "$REPO_BASE/barra-alsalfah.apk"
     }
 
     fun selectMode(mode: GameMode) {
@@ -219,10 +176,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSmooth120Hz(enabled: Boolean) {
         viewModelScope.launch { dataStore.updateSettings { it.copy(smooth120Hz = enabled) } }
-    }
-
-    fun setAutoCheckUpdates(enabled: Boolean) {
-        viewModelScope.launch { dataStore.updateSettings { it.copy(autoCheckUpdates = enabled) } }
     }
 
     fun setDiscussionSeconds(seconds: Int) {
@@ -574,290 +527,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _activeRound.value = null
     }
 
-    // --- In-App Live Update Engine (GitHub Pages version.json + Real APK Stream) ---
-    private suspend fun checkUpdatesSilentlyOnLaunch() {
-        val remoteMeta = fetchRemoteVersionMetadata() ?: run {
-            delay(1500L)
-            fetchRemoteVersionMetadata()
-        } ?: return
-        if (isNewerRelease(remoteMeta)) {
-            _updateState.update {
-                it.copy(
-                    status = UpdateStatus.AVAILABLE,
-                    installedVersion = "v${BuildConfig.VERSION_NAME}",
-                    targetVersion = remoteMeta.version,
-                    targetVersionCode = remoteMeta.versionCode,
-                    releaseDate = remoteMeta.releaseDate,
-                    totalSizeMb = remoteMeta.sizeMb,
-                    downloadUrl = remoteMeta.apkUrl,
-                    pageUrl = remoteMeta.pageUrl,
-                    changelog = remoteMeta.changelog,
-                    progress = 0f,
-                    downloadedMb = 0f,
-                    errorMessage = null,
-                )
-            }
-        }
-    }
-
-    fun openUpdateModalAndCheck() {
-        updateJob?.cancel()
-        _updateState.update {
-            it.copy(
-                status = UpdateStatus.CHECKING,
-                installedVersion = "v${BuildConfig.VERSION_NAME}",
-                progress = 0f,
-                downloadedMb = 0f,
-                errorMessage = null,
-            )
-        }
-        updateJob = viewModelScope.launch {
-            val isEn = settings.value.languageCode == "en"
-            val remoteMeta = fetchRemoteVersionMetadata()
-            if (remoteMeta == null) {
-                _updateState.update {
-                    it.copy(
-                        status = UpdateStatus.ERROR,
-                        errorMessage = if (isEn) {
-                            "Could not reach the update server. Check your internet connection and retry."
-                        } else {
-                            "تعذر الاتصال بخادم التحديثات. تأكد من اتصالك بالإنترنت ثم أعد المحاولة."
-                        },
-                        pageUrl = OFFICIAL_DOWNLOAD_PAGE,
-                    )
-                }
-            } else if (isNewerRelease(remoteMeta)) {
-                _updateState.update {
-                    it.copy(
-                        status = UpdateStatus.AVAILABLE,
-                        targetVersion = remoteMeta.version,
-                        targetVersionCode = remoteMeta.versionCode,
-                        releaseDate = remoteMeta.releaseDate,
-                        totalSizeMb = remoteMeta.sizeMb,
-                        downloadUrl = remoteMeta.apkUrl,
-                        pageUrl = remoteMeta.pageUrl,
-                        changelog = remoteMeta.changelog,
-                    )
-                }
-            } else {
-                _updateState.update {
-                    it.copy(
-                        status = UpdateStatus.UP_TO_DATE,
-                        targetVersion = remoteMeta.version,
-                        targetVersionCode = remoteMeta.versionCode,
-                        releaseDate = remoteMeta.releaseDate,
-                        totalSizeMb = remoteMeta.sizeMb,
-                        downloadUrl = remoteMeta.apkUrl,
-                        pageUrl = remoteMeta.pageUrl,
-                        changelog = remoteMeta.changelog,
-                        progress = 1f,
-                        downloadedMb = remoteMeta.sizeMb,
-                    )
-                }
-            }
-        }
-    }
-
-    fun startInAppUpdateDownload() {
-        val current = _updateState.value
-        if (current.status == UpdateStatus.DOWNLOADING) return
-        updateJob?.cancel()
-        updateJob = viewModelScope.launch {
-            _updateState.update {
-                it.copy(
-                    status = UpdateStatus.DOWNLOADING,
-                    progress = 0f,
-                    downloadedMb = 0f,
-                    errorMessage = null,
-                )
-            }
-
-            val downloadedFile = tryRealDownload(current.downloadUrl, current.totalSizeMb)
-            if (downloadedFile != null && downloadedFile.length() > 0L) {
-                _updateState.update {
-                    it.copy(
-                        status = UpdateStatus.READY_TO_INSTALL,
-                        progress = 1f,
-                        downloadedMb = it.totalSizeMb,
-                        downloadedApkPath = downloadedFile.absolutePath,
-                    )
-                }
-            } else {
-                val isEn = settings.value.languageCode == "en"
-                _updateState.update {
-                    it.copy(
-                        status = UpdateStatus.ERROR,
-                        errorMessage = if (isEn) {
-                            "Failed to download update package. Please check your internet connection and try again."
-                        } else {
-                            "تعذر تنزيل ملف التحديث من الخادم الآن. تأكد من اتصال الإنترنت وحاول مرة أخرى."
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    fun cancelUpdateDownload() {
-        updateJob?.cancel()
-        _updateState.update {
-            it.copy(
-                status = UpdateStatus.HIDDEN,
-                progress = 0f,
-                downloadedMb = 0f,
-                errorMessage = null,
-            )
-        }
-    }
-
-    fun dismissUpdateModal() {
-        if (_updateState.value.status == UpdateStatus.DOWNLOADING) {
-            cancelUpdateDownload()
-        } else {
-            _updateState.update { it.copy(status = UpdateStatus.HIDDEN) }
-        }
-    }
-
-    fun installOrOpenUpdatePage(): Intent? {
-        val state = _updateState.value
-        val path = state.downloadedApkPath
-        if (path != null) {
-            val file = File(path)
-            if (file.exists() && file.length() > 0L) {
-                return try {
-                    val uri = FileProvider.getUriForFile(
-                        getApplication(),
-                        "${BuildConfig.APPLICATION_ID}.fileprovider",
-                        file,
-                    )
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        }
-        return null
-    }
-
-    private fun isNewerRelease(remote: RemoteReleaseMeta): Boolean {
-        if (remote.versionCode > BuildConfig.VERSION_CODE) return true
-        val remoteParts = remote.version.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-        val localParts = BuildConfig.VERSION_NAME.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(remoteParts.size, localParts.size)) {
-            val r = remoteParts.getOrElse(i) { 0 }
-            val l = localParts.getOrElse(i) { 0 }
-            if (r > l) return true
-            if (r < l) return false
-        }
-        return false
-    }
-
-    private data class RemoteReleaseMeta(
-        val version: String,
-        val versionCode: Int,
-        val releaseDate: String,
-        val sizeMb: Float,
-        val apkUrl: String,
-        val pageUrl: String,
-        val changelog: List<String>,
-    )
-
-    private suspend fun fetchRemoteVersionMetadata(): RemoteReleaseMeta? = withContext(Dispatchers.IO) {
-        try {
-            val req = Request.Builder()
-                .url("$VERSION_JSON_URL?t=${System.currentTimeMillis()}")
-                .cacheControl(CacheControl.FORCE_NETWORK)
-                .build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val body = resp.body?.string() ?: return@withContext null
-                val json = JSONObject(body)
-                val logArr = json.optJSONArray("changelog")
-                val notes = buildList {
-                    if (logArr != null) {
-                        for (i in 0 until logArr.length()) {
-                            logArr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
-                        }
-                    }
-                }.ifEmpty { _updateState.value.changelog }
-
-                val ver = json.optString("version", "v${BuildConfig.VERSION_NAME}")
-                RemoteReleaseMeta(
-                    version = ver,
-                    versionCode = json.optInt("versionCode", BuildConfig.VERSION_CODE),
-                    releaseDate = json.optString("releaseDate", "2026-12-03"),
-                    sizeMb = json.optDouble("sizeMb", 49.1).toFloat(),
-                    apkUrl = json.optString("apkUrl", DIRECT_APK_URL),
-                    pageUrl = json.optString("pageUrl", "$REPO_BASE/?v=${ver.removePrefix("v")}"),
-                    changelog = notes,
-                )
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private suspend fun tryRealDownload(url: String, fallbackSizeMb: Float): File? = withContext(Dispatchers.IO) {
-        val partFile = File(getApplication<Application>().cacheDir, "barra-alsalfah-update.apk.part")
-        val finalFile = File(getApplication<Application>().cacheDir, "barra-alsalfah-update.apk")
-        try {
-            val sep = if (url.contains("?")) "&" else "?"
-            val req = Request.Builder()
-                .url("$url${sep}t=${System.currentTimeMillis()}")
-                .cacheControl(CacheControl.FORCE_NETWORK)
-                .build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val body = resp.body ?: return@withContext null
-                val contentLength = body.contentLength()
-                val totalBytes = if (contentLength > 0) contentLength else (fallbackSizeMb * 1024 * 1024).toLong()
-
-                partFile.delete()
-                body.byteStream().use { input ->
-                    partFile.outputStream().use { output ->
-                        val buffer = ByteArray(16 * 1024)
-                        var bytesRead = 0L
-                        var lastEmitMs = 0L
-                        var read: Int
-                        while (input.read(buffer).also { read = it } != -1) {
-                            coroutineContext.ensureActive()
-                            output.write(buffer, 0, read)
-                            bytesRead += read
-                            val nowMs = System.currentTimeMillis()
-                            if (nowMs - lastEmitMs >= 75L || bytesRead >= totalBytes) {
-                                lastEmitMs = nowMs
-                                val p = (bytesRead.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                                val mb = ((bytesRead / (1024f * 1024f)) * 10f).toInt() / 10f
-                                val totalMb = ((totalBytes / (1024f * 1024f)) * 10f).toInt() / 10f
-                                _updateState.update {
-                                    it.copy(
-                                        progress = p,
-                                        downloadedMb = mb,
-                                        totalSizeMb = if (totalMb > 0f) totalMb else it.totalSizeMb,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (finalFile.exists()) finalFile.delete()
-                if (partFile.renameTo(finalFile)) finalFile else partFile
-            }
-        } catch (e: CancellationException) {
-            runCatching { partFile.delete() }
-            throw e
-        } catch (_: Exception) {
-            runCatching { partFile.delete() }
-            null
-        }
-    }
-
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
-        updateJob?.cancel()
     }
 }

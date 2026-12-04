@@ -2,10 +2,10 @@
   <img src="app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg" width="110" style="border-radius: 24px;" alt="أيقونة برا السالفة" />
   <h1>برا السالفة (Barra Al-Salfah)</h1>
   <p>
-    <img src="https://img.shields.io/badge/Version-v1.2.2-38BDF8?style=for-the-badge" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v1.2.3-38BDF8?style=for-the-badge" alt="Version" />
     <img src="https://img.shields.io/badge/Android-7.0%2B-2DD4BF?style=for-the-badge" alt="Android 7.0+" />
     <img src="https://img.shields.io/badge/Refresh%20Rate-120Hz%20Smooth-A855F7?style=for-the-badge" alt="120Hz Smooth" />
-    <a href="https://k9rde.github.io/Play/?v=1.2.2">
+    <a href="https://k9rde.github.io/Play/?v=1.2.3">
       <img src="https://img.shields.io/badge/Download-APK%20Release-0EA5E9?style=for-the-badge" alt="Download APK" />
     </a>
   </p>
@@ -15,7 +15,7 @@
 
 **برا السالفة** هي لعبة جماعية ترفيهية للجمعات العائلية وطلعات الأصحاب مبنية بتصميم **Liquid Glass** فائق السلاسة (**120Hz**) على نظام أندرويد. تدعم اللعب الأونلاين بغرف خاصة برمز من 4 خانات، ماسح باركود QR بالكاميرا، فتح تلقائي للروابط، دردشة صوتية حية (المايك)، ودعم اللعب المحلي على نفس الجوال — مع فتح جميع مزايا **VIP مجاناً بالكامل**.
 
-- **صفحة التحميل الرسمية:** [https://k9rde.github.io/Play/?v=1.2.2](https://k9rde.github.io/Play/?v=1.2.2)
+- **صفحة التحميل الرسمية:** [https://k9rde.github.io/Play/?v=1.2.3](https://k9rde.github.io/Play/?v=1.2.3)
 - **الرابط المباشر لملف APK:** [https://k9rde.github.io/Play/barra-alsalfah.apk](https://k9rde.github.io/Play/barra-alsalfah.apk)
 
 ---
@@ -33,8 +33,8 @@
       <img src="app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg" width="160" alt="الأقسام والحزم" />
     </td>
     <td align="center" width="33%">
-      <p><sub><font color="#2DD4BF">QR واللغة المزدوجة</font></sub><br/><strong>عربي / English وتحديث حي</strong></p>
-      <img src="app/src/main/res/drawable/img_party_hero_1796321724846.jpg" width="240" alt="الإعدادات والتحديث" />
+      <p><sub><font color="#2DD4BF">QR واللغة المزدوجة</font></sub><br/><strong>عربي / English وأداء 120Hz</strong></p>
+      <img src="app/src/main/res/drawable/img_party_hero_1796321724846.jpg" width="240" alt="الإعدادات واللغة" />
     </td>
   </tr>
 </table>
@@ -44,10 +44,10 @@
 ## المزايا الأساسية
 
 - **مايك ودردشة صوتية حية:** تحدث مباشرة في الغرفة بالضغط المطوّل أو بالمايك الحر مع مؤشر الصوت وكتم السماعة.
-- **ماسح باركود QR وفتح تلقائي للروابط:** امسح باركود صديقك بالكاميرا أو اضغط رابط الدعوة للدخول فوراً إلى الغرفة.
+- **ماسح باركود QR وروابط الغرف:** امسح باركود صديقك بالكاميرا أو افتح رابط الدعوة للدخول فوراً إلى الغرفة.
 - **جميع مزايا VIP مجاناً للأبد:** الأجوبة السرية، الرسم الجماعي، حتى 20 لاعباً بالغرفة، أكثر من مخادع، وشارة رعاية المضيف.
 - **ثنائي اللغة بالكامل:** تبديل فوري بين العربية والإنجليزية عبر كافة شاشات اللعبة.
-- **تصميم Liquid Glass كامل وتحديثات حية:** تحكم مباشر بالشفافية والضبابية وسلاسة 120Hz مع تنزيل التحديثات داخل التطبيق.
+- **تصميم Liquid Glass كامل:** تحكم مباشر بالشفافية والضبابية وسلاسة 120Hz عبر جميع الشاشات.
 
 ---
 

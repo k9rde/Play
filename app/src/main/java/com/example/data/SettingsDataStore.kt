@@ -25,7 +25,6 @@ class SettingsDataStore(private val context: Context) {
         val GLASS_TRANSPARENCY = floatPreferencesKey("glass_transparency")
         val BLUR_INTENSITY = floatPreferencesKey("blur_intensity")
         val SMOOTH_120HZ = booleanPreferencesKey("smooth_120hz")
-        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val DISCUSSION_SECONDS = intPreferencesKey("discussion_seconds")
         val DRAWING_SECONDS = intPreferencesKey("drawing_seconds")
         val OUTSIDER_COUNT = intPreferencesKey("outsider_count")
@@ -45,7 +44,6 @@ class SettingsDataStore(private val context: Context) {
             glassTransparency = prefs[Keys.GLASS_TRANSPARENCY] ?: 0.55f,
             blurIntensity = prefs[Keys.BLUR_INTENSITY] ?: 0.75f,
             smooth120Hz = prefs[Keys.SMOOTH_120HZ] ?: true,
-            autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
             discussionSeconds = prefs[Keys.DISCUSSION_SECONDS] ?: 120,
             drawingTurnSeconds = prefs[Keys.DRAWING_SECONDS] ?: 15,
             outsiderCount = prefs[Keys.OUTSIDER_COUNT] ?: 1,
@@ -75,7 +73,6 @@ class SettingsDataStore(private val context: Context) {
                 glassTransparency = prefs[Keys.GLASS_TRANSPARENCY] ?: 0.55f,
                 blurIntensity = prefs[Keys.BLUR_INTENSITY] ?: 0.75f,
                 smooth120Hz = prefs[Keys.SMOOTH_120HZ] ?: true,
-                autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
                 discussionSeconds = prefs[Keys.DISCUSSION_SECONDS] ?: 120,
                 drawingTurnSeconds = prefs[Keys.DRAWING_SECONDS] ?: 15,
                 outsiderCount = prefs[Keys.OUTSIDER_COUNT] ?: 1,
@@ -91,7 +88,6 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.GLASS_TRANSPARENCY] = updated.glassTransparency
             prefs[Keys.BLUR_INTENSITY] = updated.blurIntensity
             prefs[Keys.SMOOTH_120HZ] = updated.smooth120Hz
-            prefs[Keys.AUTO_CHECK_UPDATES] = updated.autoCheckUpdates
             prefs[Keys.DISCUSSION_SECONDS] = updated.discussionSeconds
             prefs[Keys.DRAWING_SECONDS] = updated.drawingTurnSeconds
             prefs[Keys.OUTSIDER_COUNT] = updated.outsiderCount

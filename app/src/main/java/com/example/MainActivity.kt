@@ -78,7 +78,6 @@ import com.example.model.UiState
 import com.example.ui.components.FreeVipPerksModal
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.components.QrScannerOverlay
-import com.example.ui.components.UpdateOverlayModal
 import com.example.ui.components.extractRoomCodeFromIntent
 import com.example.ui.screens.CategoriesScreen
 import com.example.ui.screens.GameplayScreen
@@ -130,7 +129,6 @@ class MainActivity : ComponentActivity() {
             val selectedMode by viewModel.selectedMode.collectAsStateWithLifecycle()
             val selectedCategoryId by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
             val activeRound by viewModel.activeRound.collectAsStateWithLifecycle()
-            val updateState by viewModel.updateState.collectAsStateWithLifecycle()
             val signedInUser by repository.authStateFlow.collectAsStateWithLifecycle(initialValue = repository.currentUser())
 
             val isEn = settings.languageCode == "en"
@@ -430,16 +428,6 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = { showVipPerksModal = false },
                             )
                         }
-
-                        UpdateOverlayModal(
-                            state = updateState,
-                            isEn = isEn,
-                            onStartDownload = viewModel::startInAppUpdateDownload,
-                            onCancelDownload = viewModel::cancelUpdateDownload,
-                            onRetryCheck = viewModel::openUpdateModalAndCheck,
-                            onInstallOrOpen = viewModel::installOrOpenUpdatePage,
-                            onDismiss = viewModel::dismissUpdateModal,
-                        )
                     }
                 }
             }
@@ -635,7 +623,6 @@ private fun MainNavigationShell(
                     onResetScores = viewModel::resetScores,
                     onStartGame = onStartGame,
                     onOpenCategoriesTab = { navigateTo(NavTab.CATEGORIES) },
-                    onOpenUpdateModal = viewModel::openUpdateModalAndCheck,
                 )
             }
             composable(ROUTE_CATEGORIES) {
@@ -660,7 +647,6 @@ private fun MainNavigationShell(
                     onTransparencyChange = viewModel::updateGlassTransparency,
                     onBlurChange = viewModel::updateBlurIntensity,
                     onToggleSmooth120Hz = viewModel::setSmooth120Hz,
-                    onToggleAutoUpdate = viewModel::setAutoCheckUpdates,
                     onSetDiscussionSeconds = viewModel::setDiscussionSeconds,
                     onSetDrawingSeconds = viewModel::setDrawingTurnSeconds,
                     onSetOutsiderCount = viewModel::setOutsiderCount,
@@ -672,7 +658,6 @@ private fun MainNavigationShell(
                         viewModel.setLanguageCode(if (settings.languageCode == "ar") "en" else "ar")
                     },
                     onOpenVipPerks = onOpenVipPerks,
-                    onCheckUpdates = viewModel::openUpdateModalAndCheck,
                     onResetScores = viewModel::resetScores,
                     onClearAllData = viewModel::clearAllData,
                 )

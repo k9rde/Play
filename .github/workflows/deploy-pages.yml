@@ -44,7 +44,7 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          python3 - <<'PY'
+          python3 -u - <<'PY'
           import base64
           import json
           import os
@@ -135,6 +135,7 @@ jobs:
           def try_write_keystore(b64_text: str, label: str, require_matching_sha1: bool) -> bool:
               data = decode_base64_bytes(b64_text)
               if not data:
+                  print(f"::warning::{label} is empty or could not be Base64-decoded.")
                   return False
               tmp_path = "debug.keystore.tmp"
               with open(tmp_path, "wb") as f:
@@ -142,11 +143,11 @@ jobs:
               sha1 = get_keystore_sha1(tmp_path)
               if sha1 is None:
                   os.remove(tmp_path)
-                  print(f"::warning::{label} decoded but is not a valid Android keystore.")
+                  print(f"::warning::{label} decoded ({len(data)} bytes) but is not a valid Android keystore.")
                   return False
               if require_matching_sha1 and expected_sha1s and sha1 not in expected_sha1s:
                   os.remove(tmp_path)
-                  print(f"::warning::{label} SHA1 ({sha1}) does not match google-services.json ({expected_sha1s}); skipping to avoid breaking Google Sign-In.")
+                  print(f"::warning::{label} SHA1 ({sha1}) does not match google-services.json ({expected_sha1s}); checking other sources.")
                   return False
               os.replace(tmp_path, "debug.keystore")
               print(f"Loaded debug.keystore from {label} (SHA1: {sha1}).")
@@ -161,16 +162,21 @@ jobs:
               with open("debug.keystore.base64", "r", encoding="utf-8") as f:
                   keystore_ready = try_write_keystore(f.read(), "repository debug.keystore.base64", require_matching_sha1=False)
 
+          if not keystore_ready and secret_ks.strip():
+              keystore_ready = try_write_keystore(secret_ks, "DEBUG_KEYSTORE_BASE64 secret (unmatched SHA1)", require_matching_sha1=False)
+
           if not keystore_ready:
               cached_sha1 = get_keystore_sha1("debug.keystore")
-              if cached_sha1 is not None and (not expected_sha1s or cached_sha1 in expected_sha1s):
+              if cached_sha1 is not None:
                   keystore_ready = True
-                  print(f"Using cached debug.keystore (SHA1: {cached_sha1}).")
-
-          if not keystore_ready and secret_ks.strip():
-              keystore_ready = try_write_keystore(secret_ks, "DEBUG_KEYSTORE_BASE64 secret (unmatched)", require_matching_sha1=False)
+                  if expected_sha1s and cached_sha1 not in expected_sha1s:
+                      print(f"::warning::Using cached debug.keystore (SHA1: {cached_sha1}) which differs from google-services.json ({expected_sha1s}). Update DEBUG_KEYSTORE_BASE64 from debug.keystore.base64 in AI Studio for Google Sign-In.")
+                  else:
+                      print(f"Using cached debug.keystore (SHA1: {cached_sha1}).")
 
           if not keystore_ready:
+              if os.path.exists("debug.keystore"):
+                  os.remove("debug.keystore")
               subprocess.run(
                   [
                       "keytool", "-genkeypair", "-v",
@@ -185,7 +191,8 @@ jobs:
                   ],
                   check=True,
               )
-              print("Generated fallback debug.keystore.")
+              gen_sha1 = get_keystore_sha1("debug.keystore")
+              print(f"Generated fallback debug.keystore (SHA1: {gen_sha1}).")
 
           if os.path.isfile(".env.example"):
               with open(".env.example", "r", encoding="utf-8") as src, open(".env", "w", encoding="utf-8") as dst:

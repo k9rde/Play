@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -74,7 +73,6 @@ import com.example.model.AppSettings
 import com.example.ui.components.GlassDivider
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassChip
-import com.example.ui.components.LiquidGlassPrimaryButton
 import com.example.ui.components.LiquidGlassSecondaryButton
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.AmberGold
@@ -97,7 +95,6 @@ fun SettingsScreen(
     onTransparencyChange: (Float) -> Unit,
     onBlurChange: (Float) -> Unit,
     onToggleSmooth120Hz: (Boolean) -> Unit,
-    onToggleAutoUpdate: (Boolean) -> Unit,
     onSetDiscussionSeconds: (Int) -> Unit,
     onSetDrawingSeconds: (Int) -> Unit,
     onSetOutsiderCount: (Int) -> Unit,
@@ -107,7 +104,6 @@ fun SettingsScreen(
     onToggleForceRtl: (Boolean) -> Unit,
     onToggleLanguage: () -> Unit,
     onOpenVipPerks: () -> Unit,
-    onCheckUpdates: () -> Unit,
     onResetScores: () -> Unit,
     onClearAllData: () -> Unit,
 ) {
@@ -165,12 +161,12 @@ fun SettingsScreen(
             item(key = "settings_header") {
                 SectionHeader(
                     title = if (isEn) "Settings & Full Control" else "الإعدادات والتحكم الكامل",
-                    subtitle = if (isEn) "Customize Liquid Glass, game timers, language & updates" else "خصص الشفافية الزجاجية، قوانين اللعب، والتحديثات",
+                    subtitle = if (isEn) "Customize Liquid Glass, game timers & language" else "خصص الشفافية الزجاجية، قوانين اللعب، واللغة",
                 )
             }
 
-            // 1. Updates & Version Control
-            item(key = "updates_card") {
+            // 1. App Version & Free VIP Perks
+            item(key = "version_vip_card") {
                 LiquidGlassCard(elevated = true, accentColor = ElectricCyan) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -178,12 +174,12 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = ElectricCyan)
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ElectricCyan)
                             Spacer(Modifier.width(8.dp))
                             Column {
-                                Text(if (isEn) "Updates & Version" else "التحديثات والإصدار", style = MaterialTheme.typography.titleLarge, color = PureWhite)
+                                Text(if (isEn) "App Version & VIP" else "الإصدار ومزايا VIP", style = MaterialTheme.typography.titleLarge, color = PureWhite)
                                 Text(
-                                    text = if (isEn) "Current version: v${BuildConfig.VERSION_NAME}" else "الإصدار الحالي: v${BuildConfig.VERSION_NAME}",
+                                    text = if (isEn) "Installed version: v${BuildConfig.VERSION_NAME}" else "الإصدار المثبت: v${BuildConfig.VERSION_NAME}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = NeonTeal,
                                 )
@@ -193,24 +189,6 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    LiquidGlassPrimaryButton(
-                        text = if (isEn) "Check for Updates" else "التحقق من التحديثات",
-                        icon = Icons.Rounded.SystemUpdate,
-                        onClick = onCheckUpdates,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("check_updates_button"),
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-                    SettingSwitchRow(
-                        title = if (isEn) "Auto-Check Updates" else "التحقق التلقائي من التحديثات",
-                        subtitle = if (isEn) "Automatically check GitHub Pages for new releases" else "فحص وجود إصدار جديد عبر GitHub Pages تلقائياً",
-                        checked = settings.autoCheckUpdates,
-                        onCheckedChange = onToggleAutoUpdate,
-                    )
-
-                    Spacer(Modifier.height(6.dp))
                     LiquidGlassSecondaryButton(
                         text = if (isEn) "Free VIP Gift ✨" else "مزايا VIP مجاناً ✨",
                         tint = AmberGold,

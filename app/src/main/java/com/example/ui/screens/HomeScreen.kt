@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.QuestionAnswer
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -144,7 +143,6 @@ fun HomeScreen(
     onResetScores: () -> Unit,
     onStartGame: () -> Unit,
     onOpenCategoriesTab: () -> Unit,
-    onOpenUpdateModal: () -> Unit,
 ) {
     var newPlayerName by remember { mutableStateOf("") }
     var showJoinDialog by remember { mutableStateOf(false) }
@@ -309,22 +307,13 @@ fun HomeScreen(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (signedInUser != null && lastRoomCode.isNotBlank()) {
-                            LiquidGlassChip(
-                                text = if (isEn) "Rejoin $lastRoomCode" else "أعد الانضمام",
-                                icon = Icons.Rounded.Replay,
-                                color = AmberGold,
-                                onClick = onRejoinLastRoom,
-                                modifier = Modifier.testTag("rejoin_room_chip"),
-                            )
-                        }
+                    if (signedInUser != null && lastRoomCode.isNotBlank()) {
                         LiquidGlassChip(
-                            text = if (isEn) "Updates" else "التحديثات",
-                            icon = Icons.Rounded.SystemUpdate,
-                            color = ElectricCyan,
-                            onClick = onOpenUpdateModal,
-                            modifier = Modifier.testTag("hero_update_chip"),
+                            text = if (isEn) "Rejoin $lastRoomCode" else "أعد الانضمام",
+                            icon = Icons.Rounded.Replay,
+                            color = AmberGold,
+                            onClick = onRejoinLastRoom,
+                            modifier = Modifier.testTag("rejoin_room_chip"),
                         )
                     }
                 }
