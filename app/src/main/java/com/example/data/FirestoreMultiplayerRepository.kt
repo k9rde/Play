@@ -261,7 +261,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In fallback cancelled: ${e.message}", e)
             val fallbackElapsed = System.currentTimeMillis() - fallbackStartMs
-            val detail = (e.localizedMessage ?: primaryError?.localizedMessage).orEmpty()
+            val detail = (e.localizedMessage ?: primaryError?.let { it.localizedMessage }).orEmpty()
             if (primaryError != null && (detail.isNotBlank() || fallbackElapsed < 450L)) {
                 val reasonSuffix = if (detail.isNotBlank()) " ($detail)" else ""
                 AuthResult.Error(
@@ -290,7 +290,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Google Sign-In fallback unexpected failure", e)
             AuthResult.Error(
-                e.localizedMessage ?: primaryError?.localizedMessage ?: if (isEn) "Unexpected sign-in error" else "خطأ غير متوقع أثناء تسجيل الدخول",
+                e.localizedMessage ?: primaryError?.let { it.localizedMessage } ?: if (isEn) "Unexpected sign-in error" else "خطأ غير متوقع أثناء تسجيل الدخول",
                 e,
             )
         }
