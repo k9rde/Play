@@ -246,6 +246,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         }
 
         // Secondary single-option fallback for devices/ROMs where GetSignInWithGoogleOption aborts immediately
+        val fallbackStartMs = System.currentTimeMillis()
         return try {
             val fallbackOption = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(false)
@@ -261,13 +262,15 @@ class FirestoreMultiplayerRepository(context: Context) {
             throw ce
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In fallback cancelled: ${e.message}", e)
+            val fallbackElapsed = System.currentTimeMillis() - fallbackStartMs
             val detail = (e.localizedMessage ?: primaryError?.localizedMessage).orEmpty()
-            if (primaryError != null && detail.isNotBlank()) {
+            if (primaryError != null && (detail.isNotBlank() || fallbackElapsed < 450L)) {
+                val reasonSuffix = if (detail.isNotBlank()) " ($detail)" else ""
                 AuthResult.Error(
                     if (isEn) {
-                        "Google Sign-In could not open ($detail). Make sure Google Play Services is updated and a Google account is signed in on this device."
+                        "Google Sign-In could not start$reasonSuffix. Ensure this APK is signed with the registered debug keystore (DEBUG_KEYSTORE_BASE64) and Google Play Services is enabled."
                     } else {
-                        "تعذر فتح نافذة تسجيل الدخول بـ Google ($detail). تأكد من تحديث خدمات Google Play ووجود حساب Google مضاف على الهاتف."
+                        "تعذر فتح نافذة تسجيل الدخول بـ Google$reasonSuffix. تأكد من توقيع التطبيق بنفس شهادة SHA-1 المسجلة (سر DEBUG_KEYSTORE_BASE64 على GitHub) وتفعيل خدمات Google Play على الجهاز."
                     },
                     e,
                 )
