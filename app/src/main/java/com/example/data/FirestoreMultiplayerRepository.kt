@@ -24,6 +24,7 @@ import com.example.model.UserProfile
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -51,11 +52,37 @@ sealed class AuthResult {
 class FirestoreMultiplayerRepository(context: Context) {
 
     private val appContext = context.applicationContext
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(
-        appContext.getString(R.string.firestore_database_id)
-    )
     private val credentialManager: CredentialManager = CredentialManager.create(appContext)
+
+    private fun isFirebaseReady(): Boolean =
+        runCatching { FirebaseApp.getApps(appContext).isNotEmpty() }.getOrDefault(false)
+
+    private val authOrNull: FirebaseAuth?
+        get() = if (isFirebaseReady()) runCatching { FirebaseAuth.getInstance() }.getOrNull() else null
+
+    private val firestoreOrNull: FirebaseFirestore?
+        get() = if (isFirebaseReady()) {
+            runCatching {
+                FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+            }.getOrNull()
+        } else null
+
+    private val firestore: FirebaseFirestore
+        get() = firestoreOrNull ?: throw IllegalStateException(
+            "خدمة الغرف الأونلاين غير مفعلة في هذا البناء لعدم تضمين google-services.json."
+        )
+
+    private fun resolveWebClientId(): String? {
+        val resId = appContext.resources.getIdentifier(
+            "default_web_client_id",
+            "string",
+            appContext.packageName,
+        )
+        if (resId == 0) return null
+        return runCatching { appContext.getString(resId) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+    }
 
     companion object {
         private const val TAG = "SalfahFirestoreRepo"
@@ -63,20 +90,27 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     val authStateFlow: Flow<FirebaseUser?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            trySend(firebaseAuth.currentUser)
+        val firebaseAuth = authOrNull
+        if (firebaseAuth == null) {
+            trySend(null)
+            awaitClose { }
+            return@callbackFlow
         }
-        auth.addAuthStateListener(listener)
-        trySend(auth.currentUser)
-        awaitClose { auth.removeAuthStateListener(listener) }
+        val listener = FirebaseAuth.AuthStateListener { fa ->
+            trySend(fa.currentUser)
+        }
+        firebaseAuth.addAuthStateListener(listener)
+        trySend(firebaseAuth.currentUser)
+        awaitClose { firebaseAuth.removeAuthStateListener(listener) }
     }
 
-    fun currentUser(): FirebaseUser? = auth.currentUser
+    fun currentUser(): FirebaseUser? = authOrNull?.currentUser
 
     suspend fun attemptAutoSignIn(activityContext: Context): AuthResult {
-        if (auth.currentUser != null) return AuthResult.Success(auth.currentUser!!)
+        val firebaseAuth = authOrNull ?: return AuthResult.NoCredentials
+        firebaseAuth.currentUser?.let { return AuthResult.Success(it) }
+        val serverClientId = resolveWebClientId() ?: return AuthResult.NoCredentials
         return try {
-            val serverClientId = appContext.getString(R.string.default_web_client_id)
             val option = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(true)
                 .setServerClientId(serverClientId)
@@ -86,7 +120,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                 .addCredentialOption(option)
                 .build()
             val response = credentialManager.getCredential(activityContext, request)
-            handleCredentialResponse(response.credential)
+            handleCredentialResponse(firebaseAuth, response.credential)
         } catch (_: GetCredentialCancellationException) {
             AuthResult.Cancelled
         } catch (_: NoCredentialException) {
@@ -99,14 +133,19 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     suspend fun signInWithGoogle(activityContext: Context): AuthResult {
+        val firebaseAuth = authOrNull ?: return AuthResult.Error(
+            "خدمة Firebase غير مفعلة في هذا البناء (تأكد من إعداد google-services.json)."
+        )
+        val serverClientId = resolveWebClientId() ?: return AuthResult.Error(
+            "إعداد تسجيل دخول Google غير متوفر في هذا البناء (default_web_client_id مفقود)."
+        )
         return try {
-            val serverClientId = appContext.getString(R.string.default_web_client_id)
             val option = GetSignInWithGoogleOption.Builder(serverClientId).build()
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build()
             val response = credentialManager.getCredential(activityContext, request)
-            handleCredentialResponse(response.credential)
+            handleCredentialResponse(firebaseAuth, response.credential)
         } catch (_: GetCredentialCancellationException) {
             AuthResult.Cancelled
         } catch (_: NoCredentialException) {
@@ -118,13 +157,16 @@ class FirestoreMultiplayerRepository(context: Context) {
         }
     }
 
-    private suspend fun handleCredentialResponse(credential: androidx.credentials.Credential): AuthResult {
+    private suspend fun handleCredentialResponse(
+        firebaseAuth: FirebaseAuth,
+        credential: androidx.credentials.Credential,
+    ): AuthResult {
         return if (credential is CustomCredential &&
             credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
             val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
             val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
-            val result = auth.signInWithCredential(firebaseCred).await()
+            val result = firebaseAuth.signInWithCredential(firebaseCred).await()
             val user = result.user
             if (user != null) AuthResult.Success(user)
             else AuthResult.Error("لم يتم إرجاع بيانات المستخدم من Firebase Auth")
@@ -135,7 +177,7 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     suspend fun signOut() {
         withContext(NonCancellable) {
-            auth.signOut()
+            authOrNull?.signOut()
             runCatching {
                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
             }
@@ -160,8 +202,13 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     // --- User Profile ---
     fun observeUserProfile(uid: String): Flow<UiState<UserProfile?>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(null))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("users").document(uid)
+        val listener = db.collection("users").document(uid)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     trySend(UiState.Error(handleFirestoreError(err, "observeUserProfile"), err))
@@ -192,9 +239,10 @@ class FirestoreMultiplayerRepository(context: Context) {
         soundEnabled: Boolean,
         languageCode: String,
     ) {
+        val db = firestoreOrNull ?: return
         val cleanName = displayName.trim().ifEmpty { "عبدالكريم" }.take(24)
         val lang = if (languageCode == "en") "en" else "ar"
-        val docRef = firestore.collection("users").document(uid)
+        val docRef = db.collection("users").document(uid)
         val existing = runCatching { docRef.get().await() }.getOrNull()
         val now = Timestamp.now()
         if (existing != null && existing.exists()) {
@@ -223,8 +271,13 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     // --- Room Observers ---
     fun observeRoom(roomCode: String): Flow<UiState<OnlineRoom?>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(null))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("rooms").document(roomCode)
+        val listener = db.collection("rooms").document(roomCode)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     trySend(UiState.Error(handleFirestoreError(err, "observeRoom"), err))
@@ -240,8 +293,13 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     fun observeRoomPlayers(roomCode: String): Flow<UiState<List<OnlinePlayer>>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(emptyList()))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("rooms").document(roomCode)
+        val listener = db.collection("rooms").document(roomCode)
             .collection("players")
             .orderBy("joinedAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snap, err ->
@@ -269,8 +327,13 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     fun observeMySecretRole(roomCode: String, uid: String): Flow<UiState<OnlineSecretRole?>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(null))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("rooms").document(roomCode)
+        val listener = db.collection("rooms").document(roomCode)
             .collection("secrets").document(uid)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
@@ -299,8 +362,13 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     fun observeMessages(roomCode: String): Flow<UiState<List<RoomChatMessage>>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(emptyList()))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("rooms").document(roomCode)
+        val listener = db.collection("rooms").document(roomCode)
             .collection("messages")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .limitToLast(60)
@@ -324,8 +392,13 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     fun observeStrokes(roomCode: String): Flow<UiState<List<OnlineStroke>>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(emptyList()))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("rooms").document(roomCode)
+        val listener = db.collection("rooms").document(roomCode)
             .collection("strokes")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snap, err ->
@@ -354,8 +427,13 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     fun observeVoiceClips(roomCode: String): Flow<UiState<List<OnlineVoiceClip>>> = callbackFlow {
+        val db = firestoreOrNull ?: run {
+            trySend(UiState.Success(emptyList()))
+            awaitClose { }
+            return@callbackFlow
+        }
         trySend(UiState.Loading)
-        val listener = firestore.collection("rooms").document(roomCode)
+        val listener = db.collection("rooms").document(roomCode)
             .collection("voiceClips")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .limitToLast(20)
@@ -829,12 +907,13 @@ class FirestoreMultiplayerRepository(context: Context) {
         outsiderUids: List<String>,
         outsiderGuess: String,
     ) {
+        val db = firestoreOrNull ?: return
         val caughtAny = room.mostVotedUids.any { it in outsiderUids }
         val guessedCorrect = outsiderGuess == secretWord
         val outsiderSet = outsiderUids.toSet()
         val now = Timestamp.now()
-        val roomRef = firestore.collection("rooms").document(room.roomCode)
-        val batch = firestore.batch()
+        val roomRef = db.collection("rooms").document(room.roomCode)
+        val batch = db.batch()
 
         players.forEach { p ->
             val isOut = p.uid in outsiderSet
@@ -904,9 +983,10 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     suspend fun startOutsiderGuessPhase(roomCode: String, players: List<OnlinePlayer>) {
+        val db = firestoreOrNull ?: return
         val now = Timestamp.now()
-        val roomRef = firestore.collection("rooms").document(roomCode)
-        val batch = firestore.batch()
+        val roomRef = db.collection("rooms").document(roomCode)
+        val batch = db.batch()
         players.forEach { p ->
             batch.update(
                 roomRef.collection("players").document(p.uid),
@@ -925,9 +1005,10 @@ class FirestoreMultiplayerRepository(context: Context) {
     }
 
     suspend fun returnRoomToLobby(roomCode: String, players: List<OnlinePlayer>) {
+        val db = firestoreOrNull ?: return
         val now = Timestamp.now()
-        val roomRef = firestore.collection("rooms").document(roomCode)
-        val batch = firestore.batch()
+        val roomRef = db.collection("rooms").document(roomCode)
+        val batch = db.batch()
         players.forEach { p ->
             batch.update(
                 roomRef.collection("players").document(p.uid),
