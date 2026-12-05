@@ -168,7 +168,10 @@ class AppUpdateManager(
                     targetFile.parentFile?.mkdirs()
                     if (tempFile.exists()) tempFile.delete()
 
-                    val connection = openFollowingRedirects(info.apkUrl.ifBlank { DEFAULT_APK_URL })
+                    val baseApkUrl = info.apkUrl.ifBlank { DEFAULT_APK_URL }
+                    val sep = if ('?' in baseApkUrl) "&" else "?"
+                    val freshApkUrl = "$baseApkUrl${sep}v=${info.versionCode}"
+                    val connection = openFollowingRedirects(freshApkUrl)
                     try {
                         val code = connection.responseCode
                         if (code !in 200..299) {
