@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -73,6 +74,7 @@ import com.example.model.AppSettings
 import com.example.ui.components.GlassDivider
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassChip
+import com.example.ui.components.LiquidGlassPrimaryButton
 import com.example.ui.components.LiquidGlassSecondaryButton
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.AmberGold
@@ -103,6 +105,8 @@ fun SettingsScreen(
     onToggleHaptics: (Boolean) -> Unit,
     onToggleForceRtl: (Boolean) -> Unit,
     onToggleLanguage: () -> Unit,
+    onToggleAutoCheckUpdates: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
     onOpenVipPerks: () -> Unit,
     onResetScores: () -> Unit,
     onClearAllData: () -> Unit,
@@ -189,6 +193,22 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
+                    LiquidGlassPrimaryButton(
+                        text = if (isEn) "Check for Updates" else "التحقق من التحديثات",
+                        icon = Icons.Rounded.SystemUpdate,
+                        onClick = onCheckUpdates,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("check_updates_button"),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SettingSwitchRow(
+                        title = if (isEn) "Auto-Check Updates" else "التحقق التلقائي عند الدخول",
+                        subtitle = if (isEn) "Alert automatically when a new release is posted on GitHub" else "تنبيهك فوراً داخل التطبيق فور نزول أي تحديث جديد",
+                        checked = settings.autoCheckUpdates,
+                        onCheckedChange = onToggleAutoCheckUpdates,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     LiquidGlassSecondaryButton(
                         text = if (isEn) "Free VIP Gift ✨" else "مزايا VIP مجاناً ✨",
                         tint = AmberGold,

@@ -35,6 +35,7 @@ class SettingsDataStore(private val context: Context) {
         val NICKNAME = stringPreferencesKey("nickname")
         val LANGUAGE_CODE = stringPreferencesKey("language_code")
         val LAST_ROOM_CODE = stringPreferencesKey("last_room_code")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val PLAYERS_JSON = stringPreferencesKey("players_json")
         val CUSTOM_CATEGORIES_JSON = stringPreferencesKey("custom_categories_json")
     }
@@ -54,6 +55,7 @@ class SettingsDataStore(private val context: Context) {
             nickname = prefs[Keys.NICKNAME] ?: "عبدالكريم",
             languageCode = prefs[Keys.LANGUAGE_CODE] ?: "ar",
             lastRoomCode = prefs[Keys.LAST_ROOM_CODE] ?: "",
+            autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
         )
     }
 
@@ -83,6 +85,7 @@ class SettingsDataStore(private val context: Context) {
                 nickname = prefs[Keys.NICKNAME] ?: "عبدالكريم",
                 languageCode = prefs[Keys.LANGUAGE_CODE] ?: "ar",
                 lastRoomCode = prefs[Keys.LAST_ROOM_CODE] ?: "",
+                autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
             )
             val updated = transform(current)
             prefs[Keys.GLASS_TRANSPARENCY] = updated.glassTransparency
@@ -98,6 +101,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.NICKNAME] = updated.nickname
             prefs[Keys.LANGUAGE_CODE] = updated.languageCode
             prefs[Keys.LAST_ROOM_CODE] = updated.lastRoomCode
+            prefs[Keys.AUTO_CHECK_UPDATES] = updated.autoCheckUpdates
         }
     }
 

@@ -206,6 +206,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { dataStore.updateSettings { it.copy(forceRtl = enabled) } }
     }
 
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        viewModelScope.launch { dataStore.updateSettings { it.copy(autoCheckUpdates = enabled) } }
+    }
+
     fun clearAllData() {
         viewModelScope.launch {
             dataStore.resetAllData()

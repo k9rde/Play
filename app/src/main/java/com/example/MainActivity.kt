@@ -59,6 +59,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -76,6 +79,7 @@ import com.example.model.Player
 import com.example.model.RoomStatus
 import com.example.model.UiState
 import com.example.ui.components.FreeVipPerksModal
+import com.example.ui.components.InAppUpdateModal
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.components.QrScannerOverlay
 import com.example.ui.components.extractRoomCodeFromIntent
@@ -94,6 +98,7 @@ import com.example.ui.theme.LocalGlassConfig
 import com.example.ui.theme.MidnightOcean
 import com.example.ui.theme.MutedSlate
 import com.example.ui.theme.PureWhite
+import com.example.update.AppUpdateManager
 import com.example.viewmodel.GameViewModel
 import com.example.viewmodel.OnlineViewModel
 import com.google.firebase.auth.FirebaseUser
@@ -130,6 +135,9 @@ class MainActivity : ComponentActivity() {
             val selectedCategoryId by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
             val activeRound by viewModel.activeRound.collectAsStateWithLifecycle()
             val signedInUser by repository.authStateFlow.collectAsStateWithLifecycle(initialValue = repository.currentUser())
+            val updateManager = remember(applicationContext, scope) { AppUpdateManager(applicationContext, scope) }
+            val updateState by updateManager.state.collectAsStateWithLifecycle()
+            val lifecycleOwner = LocalLifecycleOwner.current
 
             val isEn = settings.languageCode == "en"
             var authMessage by remember { mutableStateOf<String?>(null) }
@@ -142,6 +150,20 @@ class MainActivity : ComponentActivity() {
                 if (repository.currentUser() == null) {
                     repository.attemptAutoSignIn(this@MainActivity)
                 }
+            }
+
+            LaunchedEffect(settings.autoCheckUpdates) {
+                updateManager.checkForUpdatesOnLaunch(settings.autoCheckUpdates, isEn = isEn)
+            }
+
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        updateManager.refreshInstallPermissionState()
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
             fun triggerGoogleSignIn() {
@@ -369,6 +391,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onOpenQrScanner = { showQrScanner = true },
                                         onOpenVipPerks = { showVipPerksModal = true },
+                                        onCheckUpdates = { updateManager.checkForUpdates(userInitiated = true, isEn = isEn) },
                                         onDismissMessages = {
                                             authMessage = null
                                             onlineVm.clearError()
@@ -399,6 +422,7 @@ class MainActivity : ComponentActivity() {
                                 onRejoinLastRoom = {},
                                 onOpenQrScanner = { showQrScanner = true },
                                 onOpenVipPerks = { showVipPerksModal = true },
+                                onCheckUpdates = { updateManager.checkForUpdates(userInitiated = true, isEn = isEn) },
                                 onDismissMessages = { authMessage = null },
                             )
                         }
@@ -428,6 +452,16 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = { showVipPerksModal = false },
                             )
                         }
+
+                        InAppUpdateModal(
+                            state = updateState,
+                            isEn = isEn,
+                            onStartDownload = { info -> updateManager.startDownload(info, isEn = isEn) },
+                            onCancelDownload = updateManager::cancelDownload,
+                            onInstallApk = { ready -> updateManager.triggerInstall(ready.apkFile) },
+                            onRetryCheck = { updateManager.checkForUpdates(userInitiated = true, isEn = isEn) },
+                            onDismiss = updateManager::dismiss,
+                        )
                     }
                 }
             }
@@ -475,6 +509,7 @@ private fun AppRootContent(
     onRejoinLastRoom: () -> Unit,
     onOpenQrScanner: () -> Unit,
     onOpenVipPerks: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onDismissMessages: () -> Unit,
 ) {
     AnimatedContent(
@@ -522,6 +557,7 @@ private fun AppRootContent(
                 onRejoinLastRoom = onRejoinLastRoom,
                 onOpenQrScanner = onOpenQrScanner,
                 onOpenVipPerks = onOpenVipPerks,
+                onCheckUpdates = onCheckUpdates,
                 onDismissMessages = onDismissMessages,
                 onStartGame = { viewModel.startRound() },
             )
@@ -559,6 +595,7 @@ private fun MainNavigationShell(
     onRejoinLastRoom: () -> Unit,
     onOpenQrScanner: () -> Unit,
     onOpenVipPerks: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onDismissMessages: () -> Unit,
     onStartGame: () -> Unit,
 ) {
@@ -657,6 +694,8 @@ private fun MainNavigationShell(
                     onToggleLanguage = {
                         viewModel.setLanguageCode(if (settings.languageCode == "ar") "en" else "ar")
                     },
+                    onToggleAutoCheckUpdates = viewModel::setAutoCheckUpdates,
+                    onCheckUpdates = onCheckUpdates,
                     onOpenVipPerks = onOpenVipPerks,
                     onResetScores = viewModel::resetScores,
                     onClearAllData = viewModel::clearAllData,

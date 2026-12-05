@@ -246,4 +246,5 @@ data class AppSettings(
     val nickname: String = "عبدالكريم",
     val languageCode: String = "ar",
     val lastRoomCode: String = "",
+    val autoCheckUpdates: Boolean = true,
 )
