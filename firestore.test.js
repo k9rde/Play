@@ -228,4 +228,19 @@ describe('Barra Al-Salfah Firestore Rules', () => {
       updatedAt: serverTs(),
     }));
   });
+
+  test('Atomic batch room+player creation succeeds and rejects non-member batch forgery', async () => {
+    const hostDb = testEnv.authenticatedContext('host99').firestore(DATABASE_ID);
+    const strangerDb = testEnv.authenticatedContext('stranger99').firestore(DATABASE_ID);
+
+    const goodBatch = hostDb.batch();
+    goodBatch.set(hostDb.doc('rooms/9KLP'), validRoom('9KLP', 'host99'));
+    goodBatch.set(hostDb.doc('rooms/9KLP/players/host99'), validPlayer('host99', '9KLP', 'عبدالكريم'));
+    await assertSucceeds(goodBatch.commit());
+
+    const badBatch = strangerDb.batch();
+    badBatch.set(strangerDb.doc('rooms/8MNP'), validRoom('8MNP', 'host99', ['host99']));
+    badBatch.set(strangerDb.doc('rooms/8MNP/players/stranger99'), validPlayer('stranger99', '8MNP', 'دخيل'));
+    await assertFails(badBatch.commit());
+  });
 });

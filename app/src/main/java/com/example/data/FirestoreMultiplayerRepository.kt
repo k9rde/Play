@@ -26,7 +26,6 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
@@ -139,7 +138,7 @@ class FirestoreMultiplayerRepository(context: Context) {
     suspend fun clearLastRoomCode(uid: String) {
         runCatching {
             firestoreOrNull?.collection("users")?.document(uid)
-                ?.update(mapOf("lastRoomCode" to "", "updatedAt" to Timestamp.now()))
+                ?.update(mapOf("lastRoomCode" to "", "updatedAt" to FieldValue.serverTimestamp()))
                 ?.await()
         }
     }
@@ -355,7 +354,11 @@ class FirestoreMultiplayerRepository(context: Context) {
         if (e is FirebaseFirestoreException) {
             return when (e.code) {
                 FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                    "خطأ صلاحيات: يرجى تسجيل الدخول بحساب Google مجدداً أو التأكد من توقيع التطبيق بشكل صحيح."
+                    if (authOrNull?.currentUser == null) {
+                        "يرجى تسجيل الدخول بحساب Google أولاً."
+                    } else {
+                        "لا تملك صلاحية تنفيذ هذه العملية أو أن الغرفة مغلقة."
+                    }
                 FirebaseFirestoreException.Code.NOT_FOUND ->
                     "الغرفة غير موجودة أو تم إغلاقها."
                 FirebaseFirestoreException.Code.UNAVAILABLE ->
@@ -410,7 +413,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         val lang = if (languageCode == "en") "en" else "ar"
         val docRef = db.collection("users").document(uid)
         val existing = runCatching { docRef.get().await() }.getOrNull()
-        val now = Timestamp.now()
+        val now = FieldValue.serverTimestamp()
         if (existing != null && existing.exists()) {
             docRef.update(
                 mapOf(
@@ -644,7 +647,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                 code = generateRoomCode()
             }
             val cats = selectedCategoryIds.ifEmpty { listOf("food") }.take(20)
-            val now = Timestamp.now()
+            val now = FieldValue.serverTimestamp()
 
             val batch = firestore.batch()
             val roomRef = firestore.collection("rooms").document(code)
@@ -731,14 +734,14 @@ class FirestoreMultiplayerRepository(context: Context) {
                 roomRef.update(
                     mapOf(
                         "memberUids" to newMembers,
-                        "updatedAt" to Timestamp.now(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
                     )
                 ).await()
             }
 
             val playerRef = roomRef.collection("players").document(uid)
             val playerSnap = playerRef.get().await()
-            val now = Timestamp.now()
+            val now = FieldValue.serverTimestamp()
             if (!playerSnap.exists()) {
                 playerRef.set(
                     mapOf(
@@ -783,7 +786,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                     roomRef,
                     mapOf(
                         "memberUids" to room.memberUids.filter { it != uid },
-                        "updatedAt" to Timestamp.now(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
                     ),
                 )
                 batch.commit().await()
@@ -812,7 +815,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                     "tvDisplayMode" to tvDisplayMode,
                     "chatEnabled" to chatEnabled,
                     "micEnabled" to micEnabled,
-                    "updatedAt" to Timestamp.now(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
                 )
             ).await()
         }
@@ -847,11 +850,11 @@ class FirestoreMultiplayerRepository(context: Context) {
             val outsiderSet = outsiders.toSet()
             val guessOptions = (listOf(secretWord) + wordPool.filter { it != secretWord }.shuffled().take(7)).shuffled()
             val questionPool = chosenCat.localizedQuestionStarters(isEn).ifEmpty { chosenCat.questionStarters }
-            val question = questionPool.random()
-            val insiderPromptText = chosenCat.localizedInsiderPrompt(isEn)
-            val outsiderPromptText = chosenCat.localizedOutsiderPrompt(isEn)
+            val question = questionPool.random().take(180)
+            val insiderPromptText = chosenCat.localizedInsiderPrompt(isEn).take(180)
+            val outsiderPromptText = chosenCat.localizedOutsiderPrompt(isEn).take(180)
             val normalizedRound = nextRoundNumber.coerceIn(1, 10)
-            val now = Timestamp.now()
+            val now = FieldValue.serverTimestamp()
             val roomRef = firestore.collection("rooms").document(room.roomCode)
 
             // Clear old strokes first (capped well under Firestore 500-op batch ceiling)
@@ -922,7 +925,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         runCatching {
             firestore.collection("rooms").document(roomCode)
                 .collection("players").document(uid)
-                .update(mapOf("isReady" to ready, "updatedAt" to Timestamp.now()))
+                .update(mapOf("isReady" to ready, "updatedAt" to FieldValue.serverTimestamp()))
                 .await()
         }
     }
@@ -936,7 +939,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         val updates = mutableMapOf<String, Any>(
             "status" to newStatus.name,
             "currentTurnUid" to currentTurnUid,
-            "updatedAt" to Timestamp.now(),
+            "updatedAt" to FieldValue.serverTimestamp(),
         )
         if (questionText != null) updates["questionText"] = questionText.take(180)
         runCatching {
@@ -949,7 +952,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         runCatching {
             firestore.collection("rooms").document(roomCode)
                 .collection("players").document(uid)
-                .update(mapOf("answer" to clean, "isReady" to true, "updatedAt" to Timestamp.now()))
+                .update(mapOf("answer" to clean, "isReady" to true, "updatedAt" to FieldValue.serverTimestamp()))
                 .await()
         }
     }
@@ -958,7 +961,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         runCatching {
             firestore.collection("rooms").document(roomCode)
                 .collection("players").document(uid)
-                .update(mapOf("voteTargetUid" to suspectUid, "updatedAt" to Timestamp.now()))
+                .update(mapOf("voteTargetUid" to suspectUid, "updatedAt" to FieldValue.serverTimestamp()))
                 .await()
         }
     }
@@ -997,7 +1000,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                         "pointsX" to limited.map { it.first.toDouble() },
                         "pointsY" to limited.map { it.second.toDouble() },
                         "roundNumber" to roundNumber.coerceIn(1, 10),
-                        "createdAt" to Timestamp.now(),
+                        "createdAt" to FieldValue.serverTimestamp(),
                     )
                 )
                 .await()
@@ -1026,7 +1029,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                         "senderUid" to senderUid,
                         "senderName" to senderName.trim().ifEmpty { "لاعب" }.take(24),
                         "text" to clean,
-                        "createdAt" to Timestamp.now(),
+                        "createdAt" to FieldValue.serverTimestamp(),
                     )
                 )
                 .await()
@@ -1053,7 +1056,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                     "audioB64" to audioB64,
                     "sampleRate" to sampleRate,
                     "durationMs" to durationMs.coerceIn(150, 15000),
-                    "createdAt" to Timestamp.now(),
+                    "createdAt" to FieldValue.serverTimestamp(),
                 )
             ).await()
             val old = col.orderBy("createdAt", Query.Direction.ASCENDING).limit(18).get().await()
@@ -1082,7 +1085,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                     "outsiderUids" to outsiderUids,
                     "mostVotedUids" to topSuspects,
                     "status" to RoomStatus.REVEAL_OUTSIDER.name,
-                    "updatedAt" to Timestamp.now(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
                 )
             ).await()
         }
@@ -1100,7 +1103,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         val caughtAny = room.mostVotedUids.any { it in outsiderUids }
         val guessedCorrect = outsiderGuess == secretWord
         val outsiderSet = outsiderUids.toSet()
-        val now = Timestamp.now()
+        val now = FieldValue.serverTimestamp()
         val roomRef = db.collection("rooms").document(room.roomCode)
         val batch = db.batch()
 
@@ -1166,7 +1169,7 @@ class FirestoreMultiplayerRepository(context: Context) {
                     mapOf(
                         "answer" to clean,
                         "isReady" to true,
-                        "updatedAt" to Timestamp.now(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
                     )
                 )
                 .await()
@@ -1175,7 +1178,7 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     suspend fun startOutsiderGuessPhase(roomCode: String, players: List<OnlinePlayer>) {
         val db = firestoreOrNull ?: return
-        val now = Timestamp.now()
+        val now = FieldValue.serverTimestamp()
         val roomRef = db.collection("rooms").document(roomCode)
         val batch = db.batch()
         players.forEach { p ->
@@ -1197,7 +1200,7 @@ class FirestoreMultiplayerRepository(context: Context) {
 
     suspend fun returnRoomToLobby(roomCode: String, players: List<OnlinePlayer>) {
         val db = firestoreOrNull ?: return
-        val now = Timestamp.now()
+        val now = FieldValue.serverTimestamp()
         val roomRef = db.collection("rooms").document(roomCode)
         val batch = db.batch()
         players.forEach { p ->
@@ -1233,7 +1236,7 @@ class FirestoreMultiplayerRepository(context: Context) {
         runCatching {
             val docRef = firestore.collection("users").document(uid)
             val snap = docRef.get().await()
-            val now = Timestamp.now()
+            val now = FieldValue.serverTimestamp()
             if (snap.exists()) {
                 docRef.update(mapOf("lastRoomCode" to code, "displayName" to displayName, "updatedAt" to now)).await()
             } else {

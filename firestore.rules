@@ -33,6 +33,12 @@ service cloud.firestore {
         && request.auth.uid in get(roomPath(roomCode)).data.memberUids;
     }
 
+    function isRoomMemberAfter(roomCode) {
+      return isSignedIn()
+        && existsAfter(roomPath(roomCode))
+        && request.auth.uid in getAfter(roomPath(roomCode)).data.memberUids;
+    }
+
     function isRoomHost(roomCode) {
       return isSignedIn()
         && exists(roomPath(roomCode))
@@ -229,7 +235,7 @@ service cloud.firestore {
         allow get, list: if isRoomMember(roomCode);
         allow create: if isSignedIn()
           && request.auth.uid == playerUid
-          && isRoomMember(roomCode)
+          && isRoomMemberAfter(roomCode)
           && isValidRoomPlayer(request.resource.data, playerUid, roomCode);
         allow update: if isRoomMember(roomCode)
           && isValidRoomPlayer(request.resource.data, playerUid, roomCode)
