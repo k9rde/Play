@@ -1,0 +1,3310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050a18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>برا السالفة • العب أونلاين من المتصفح</title>
+  <link rel="icon" type="image/jpeg" href="app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    :root {
+      --bg-navy: #050a18;
+      --bg-ocean: #091326;
+      --bg-teal: #0b2239;
+      --cyan: #38bdf8;
+      --sky: #0ea5e9;
+      --teal: #2dd4bf;
+      --emerald: #22c55e;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a855f7;
+      --wa: #25d366;
+      --ig: #e1306c;
+      --text-main: #f8fafc;
+      --text-soft: #cbd5e1;
+      --text-muted: #94a3b8;
+      --glass-alpha: 0.56;
+      --glass-blur: 18px;
+      --anim-speed: 0.22s;
+      --nav-height: 76px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100dvh;
+      font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 86% 10%, rgba(56, 189, 248, 0.22), transparent 36%),
+        radial-gradient(circle at 12% 48%, rgba(168, 85, 247, 0.17), transparent 40%),
+        radial-gradient(circle at 84% 88%, rgba(45, 212, 191, 0.18), transparent 36%),
+        linear-gradient(160deg, var(--bg-navy) 0%, #0a1428 52%, var(--bg-teal) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    button { cursor: pointer; border: none; background: none; }
+
+    .app-shell {
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(var(--nav-height) + 26px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      position: sticky;
+      top: calc(8px + env(safe-area-inset-top));
+      z-index: 40;
+      padding: 8px 12px;
+      border-radius: 22px;
+      background: rgba(10, 19, 38, calc(var(--glass-alpha) + 0.18));
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-mini img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      flex-shrink: 0;
+    }
+
+    .brand-mini-text {
+      font-weight: 800;
+      font-size: 0.98rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-main);
+      transition: transform var(--anim-speed) cubic-bezier(0.22, 1, 0.36, 1), opacity var(--anim-speed) ease;
+      will-change: transform;
+      text-decoration: none;
+    }
+
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.cyan { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+    .pill-btn.violet { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.45); color: #d8b4fe; }
+    .pill-btn.teal { background: rgba(45, 212, 191, 0.16); border-color: rgba(45, 212, 191, 0.45); color: #5eead4; }
+    .pill-btn.amber { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .pill-btn.rose { background: rgba(251, 113, 133, 0.16); border-color: rgba(251, 113, 133, 0.45); color: #fda4af; }
+
+    .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px currentColor;
+      display: inline-block;
+    }
+    .net-dot.online { background: var(--emerald); color: var(--emerald); }
+    .net-dot.offline { background: var(--rose); color: var(--rose); }
+
+    /* Glass Cards */
+    .glass-card {
+      position: relative;
+      background: rgba(12, 22, 44, var(--glass-alpha));
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 26px;
+      padding: 18px 16px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      margin-bottom: 14px;
+      transition: transform var(--anim-speed) cubic-bezier(0.22, 1, 0.36, 1), opacity var(--anim-speed) ease;
+    }
+
+    .glass-card.accent-cyan { border-color: rgba(56, 189, 248, 0.36); }
+    .glass-card.accent-violet { border-color: rgba(168, 85, 247, 0.36); }
+    .glass-card.accent-teal { border-color: rgba(45, 212, 191, 0.36); }
+    .glass-card.accent-amber { border-color: rgba(251, 191, 36, 0.38); }
+    .glass-card.accent-rose { border-color: rgba(251, 113, 133, 0.42); }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      padding: 20px 18px;
+      min-height: 158px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.26;
+      pointer-events: none;
+      filter: saturate(1.25);
+    }
+
+    .hero-overlay {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-badges {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .hero-sub {
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    /* Typography & Section Titles */
+    .sec-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sec-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    /* Inputs & Buttons */
+    .glass-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: rgba(5, 10, 24, 0.58);
+      border: 1.2px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-main);
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .glass-input.code-input {
+      text-align: center;
+      letter-spacing: 0.35em;
+      font-size: 1.25rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      direction: ltr;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--sky));
+      color: #041022;
+      font-weight: 900;
+      font-size: 0.98rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(14, 165, 233, 0.36);
+      transition: transform var(--anim-speed) cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform;
+    }
+
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary.teal { background: linear-gradient(90deg, var(--teal), var(--emerald)); box-shadow: 0 10px 26px rgba(45, 212, 191, 0.3); }
+    .btn-primary.amber { background: linear-gradient(90deg, var(--amber), #f59e0b); box-shadow: 0 10px 26px rgba(251, 191, 36, 0.3); }
+    .btn-primary.rose { background: linear-gradient(90deg, var(--rose), #e11d48); color: #fff; box-shadow: 0 10px 26px rgba(251, 113, 133, 0.32); }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 15px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.2px solid rgba(255, 255, 255, 0.2);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform var(--anim-speed) cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    .btn-secondary:active { transform: scale(0.97); }
+    .btn-secondary.cyan { border-color: rgba(56, 189, 248, 0.48); color: #7dd3fc; background: rgba(56, 189, 248, 0.12); }
+    .btn-secondary.teal { border-color: rgba(45, 212, 191, 0.48); color: #5eead4; background: rgba(45, 212, 191, 0.12); }
+    .btn-secondary.amber { border-color: rgba(251, 191, 36, 0.48); color: #fde68a; background: rgba(251, 191, 36, 0.12); }
+    .btn-secondary.rose { border-color: rgba(251, 113, 133, 0.5); color: #fda4af; background: rgba(251, 113, 133, 0.12); }
+
+    .row-gap { display: flex; gap: 10px; align-items: center; }
+    .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+    /* Mode selector cards */
+    .mode-card {
+      padding: 12px 8px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.4px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+      transition: transform var(--anim-speed) ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .mode-card.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.22);
+    }
+    .mode-card:active { transform: scale(0.96); }
+    .mode-icon { font-size: 1.4rem; margin-bottom: 4px; display: block; }
+    .mode-name { font-size: 0.85rem; font-weight: 800; display: block; }
+
+    /* Chips */
+    .chip-pick {
+      min-height: 40px;
+      padding: 7px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.2px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+    .chip-pick:active { transform: scale(0.95); }
+    .chip-pick.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    /* Lobby Code & QR */
+    .room-code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(5, 10, 24, 0.55);
+      border: 1.5px dashed rgba(56, 189, 248, 0.55);
+      margin: 10px 0;
+    }
+    .room-code-digits {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.24em;
+      color: var(--cyan);
+      direction: ltr;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .qr-box svg, .qr-box img { display: block; width: 168px; height: 168px; }
+
+    /* Players list */
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 8px;
+    }
+    .player-row.me { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.09); }
+    .avatar-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1rem;
+      color: #050a18;
+      flex-shrink: 0;
+    }
+
+    /* Secret Role Reveal Card */
+    .secret-reveal-card {
+      min-height: 220px;
+      border-radius: 24px;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.2), rgba(7, 14, 30, 0.85));
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+    .secret-reveal-card.revealed-insider {
+      border-color: var(--teal);
+      background: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.25), rgba(7, 24, 32, 0.9));
+    }
+    .secret-reveal-card.revealed-outsider {
+      border-color: var(--rose);
+      background: radial-gradient(circle at 50% 0%, rgba(251, 113, 133, 0.26), rgba(30, 10, 22, 0.9));
+    }
+
+    /* Canvas Drawing Board */
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 400px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #070d1e;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      position: relative;
+      touch-action: none;
+    }
+    .canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease;
+    }
+    .color-swatch.active { transform: scale(1.18); border-color: #fff; box-shadow: 0 0 12px currentColor; }
+
+    /* Chat Drawer */
+    .chat-box {
+      max-height: 190px;
+      overflow-y: auto;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(4, 9, 20, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 8px;
+    }
+    .chat-msg {
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+    .chat-msg strong { color: var(--cyan); }
+
+    /* Bottom Glass Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 556px;
+      height: var(--nav-height);
+      z-index: 50;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px;
+      border-radius: 26px;
+      background: rgba(9, 17, 36, calc(var(--glass-alpha) + 0.25));
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 20px;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      min-height: 48px;
+      transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .nav-item.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 18, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #0b1630;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 26px;
+      padding: 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .qr-video-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid var(--cyan);
+      position: relative;
+      margin: 12px 0;
+    }
+    .qr-video-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .qr-scan-frame {
+      position: absolute;
+      inset: 18%;
+      border: 2.5px dashed rgba(56, 189, 248, 0.9);
+      border-radius: 16px;
+      pointer-events: none;
+    }
+
+    /* Settings Sliders & Switches */
+    input[type="range"].glass-slider {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 6px;
+      margin: 10px 0 12px;
+      cursor: pointer;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .switch-toggle {
+      position: relative;
+      width: 52px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+    .switch-toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch-toggle.on { background: var(--cyan); }
+    .switch-toggle.on::after { transform: translateX(22px); background: #050a18; }
+
+    /* Contact Developer Card */
+    .contact-box {
+      background: linear-gradient(135deg, rgba(12, 21, 43, 0.92), rgba(10, 27, 51, 0.88));
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .contact-buttons { display: flex; justify-content: center; gap: 22px; direction: ltr; margin: 14px 0 10px; }
+    .social-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.18s ease;
+    }
+    .social-btn:active { transform: scale(0.95); }
+    .wa-btn { background: rgba(37, 211, 102, 0.18); border: 1.5px solid rgba(37, 211, 102, 0.8); box-shadow: 0 0 22px rgba(37, 211, 102, 0.24); }
+    .ig-btn { background: linear-gradient(135deg, rgba(225, 48, 108, 0.22), rgba(168, 85, 247, 0.18)); border: 1.5px solid rgba(225, 48, 108, 0.8); box-shadow: 0 0 22px rgba(225, 48, 108, 0.24); }
+
+    /* Toast */
+    .toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 120;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: rgba(255, 255, 255, 0.1); margin: 12px 0; }
+    .tag-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <div class="app-shell">
+    <!-- Top Sticky Bar -->
+    <header class="top-bar">
+      <div class="brand-mini">
+        <img src="app/src/main/res/drawable/img_app_icon_fg_1796321724146.jpg" alt="برا السالفة" />
+        <span class="brand-mini-text" data-i18n="appName">برا السالفة</span>
+      </div>
+      <div class="top-actions">
+        <span id="netStatusPill" class="pill-btn" title="حالة الاتصال">
+          <span id="netDot" class="net-dot"></span>
+          <span id="netLabel">جاري الربط</span>
+        </span>
+        <button id="langToggleBtn" class="pill-btn violet" type="button">English</button>
+        <button id="soundToggleBtn" class="pill-btn cyan" type="button" aria-label="الصوت">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="mainContent"></main>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="القائمة الرئيسية">
+    <button class="nav-item active" data-tab="play" type="button">
+      <span style="font-size:1.25rem;">🎮</span>
+      <span data-i18n="navPlay">العب</span>
+    </button>
+    <button class="nav-item" data-tab="packs" type="button">
+      <span style="font-size:1.25rem;">🧩</span>
+      <span data-i18n="navPacks">الأقسام</span>
+    </button>
+    <button class="nav-item" data-tab="rules" type="button">
+      <span style="font-size:1.25rem;">📖</span>
+      <span data-i18n="navRules">القوانين</span>
+    </button>
+    <button class="nav-item" data-tab="settings" type="button">
+      <span style="font-size:1.25rem;">⚙️</span>
+      <span data-i18n="navSettings">الإعدادات</span>
+    </button>
+  </nav>
+
+  <!-- QR Scanner Modal -->
+  <div id="qrScannerModal" class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="row-gap" style="justify-content:space-between;">
+        <h3 id="qrScannerTitle" style="font-weight:800;">امسح باركود الغرفة بالكاميرا</h3>
+        <button id="closeQrScannerBtn" class="pill-btn rose" type="button">✕</button>
+      </div>
+      <div class="qr-video-box">
+        <video id="qrVideo" playsinline autoplay muted></video>
+        <div class="qr-scan-frame"></div>
+      </div>
+      <canvas id="qrScanCanvas" class="hidden"></canvas>
+      <p id="qrScannerHint" class="sec-sub" style="text-align:center;margin-bottom:10px;">وجّه الكاميرا نحو باركود صديقك للدخول تلقائياً</p>
+      <div class="row-gap">
+        <input id="qrManualInput" class="glass-input code-input" maxlength="4" placeholder="ABCD" />
+        <button id="qrManualJoinBtn" class="btn-primary" style="width:auto;min-width:110px;" type="button">انضمام</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Show Room QR Modal -->
+  <div id="qrShowModal" class="modal-backdrop">
+    <div class="modal-panel" style="text-align:center;">
+      <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;">
+        <h3 id="qrShowTitle" style="font-weight:800;">باركود الدعوة للغرفة</h3>
+        <button id="closeQrShowBtn" class="pill-btn rose" type="button">✕</button>
+      </div>
+      <div id="qrShowTarget" class="qr-box" style="margin:0 auto 12px;"></div>
+      <div id="qrShowCodeText" style="font-size:1.8rem;font-weight:900;letter-spacing:0.25em;color:var(--cyan);margin-bottom:8px;"></div>
+      <p id="qrShowHint" class="sec-sub">يمسح أصحابك هذا الباركود بكاميرا الجوال أو من داخل الموقع للدخول فوراً على تلفوناتهم</p>
+      <button id="qrShowCopyBtn" class="btn-secondary cyan" type="button">نسخ رابط الدعوة المباشر 🔗</button>
+    </div>
+  </div>
+
+  <!-- VIP Modal -->
+  <div id="vipModal" class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="row-gap" style="justify-content:space-between;margin-bottom:10px;">
+        <h3 id="vipTitle" style="font-weight:900;color:var(--amber);">✨ جميع مزايا VIP مجاناً بالكامل!</h3>
+        <button id="closeVipBtn" class="pill-btn rose" type="button">✕</button>
+      </div>
+      <p id="vipDesc" class="sec-sub" style="color:var(--text-soft);">كل المزايا المدفوعة مفتوحة لك ولأصدقائك على المتصفح والأندرويد مجاناً:</p>
+      <ul id="vipList" style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:0.9rem;color:var(--text-soft);margin-bottom:16px;"></ul>
+      <button id="vipOkBtn" class="btn-primary amber" type="button">يلا نلعب! 🎉</button>
+    </div>
+  </div>
+
+  <!-- Custom Pack Modal -->
+  <div id="customPackModal" class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;">
+        <h3 id="cpTitle" style="font-weight:800;">إنشاء حزمة كلمات مخصصة</h3>
+        <button id="closeCpBtn" class="pill-btn rose" type="button">✕</button>
+      </div>
+      <input id="cpNameInput" class="glass-input" style="margin-bottom:10px;" placeholder="اسم الحزمة (مثال: سوالف الشباب)" />
+      <textarea id="cpWordsInput" class="glass-input" style="min-height:110px;resize:vertical;margin-bottom:12px;" placeholder="اكتب الكلمات مفصولة بفاصلة أو سطر جديد (مثال: سيارة، قهوة، سفر، كشتة)"></textarea>
+      <button id="saveCpBtn" class="btn-primary teal" type="button">حفظ الحزمة 💾</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. CATALOG (All 13 Categories from SalfahCatalog.kt)
+      // ============================================================
+      const BUILT_IN_CATEGORIES = [
+        {
+          id: 'objects', titleAr: 'أشياء حولنا', titleEn: 'Objects Around Us',
+          descAr: 'أغراض يومية تشوفها في البيت والطلعة والسيارة', descEn: 'Everyday items you see at home, outdoors, or in the car',
+          icon: '📦', color: '#fbbf24',
+          wordsAr: ['مفتاح', 'شاحن', 'نظارة شمسية', 'ساعة يد', 'سماعة', 'مرآة', 'مظلة', 'محفظة', 'حقيبة ظهر', 'وسادة', 'منشفة', 'مقص', 'شمعة', 'كوب قهوة', 'ريموت تلفزيون', 'قلم حبر', 'مروحة', 'دفاية', 'مكنسة', 'بطانية'],
+          wordsEn: ['Key', 'Charger', 'Sunglasses', 'Wristwatch', 'Headphones', 'Mirror', 'Umbrella', 'Wallet', 'Backpack', 'Pillow', 'Towel', 'Scissors', 'Candle', 'Coffee Mug', 'TV Remote', 'Ink Pen', 'Fan', 'Heater', 'Broom', 'Blanket'],
+          qAr: ['تقدر تحطه في جيبك بسهولة؟', 'تستخدمه كل يوم أول ما تصحى؟', 'موجود غالباً في غرفة النوم ولا الصالة؟', 'يحتاج كهرباء أو بطارية عشان يشتغل؟', 'سعره غالي ولا رخيص ومتوفر بكل بيت؟'],
+          qEn: ['Can it easily fit inside your pocket?', 'Do you use it every morning right after waking up?', 'Is it usually found in the bedroom or living room?', 'Does it need electricity or a battery to work?', 'Is it expensive or an affordable everyday item?'],
+          inPromptAr: 'اكتب مكان دايم تلاقي هالشيء فيه:', inPromptEn: 'Write a place where you usually find this item:',
+          outPromptAr: 'اكتب غرض شخصي ما تطلع من البيت بدونه:', outPromptEn: 'Write a personal item you rarely leave home without:'
+        },
+        {
+          id: 'food', titleAr: 'أكل ومشروبات', titleEn: 'Food & Drinks',
+          descAr: 'أشهر الوجبات والمطاعم والمشروبات العربية والعالمية', descEn: 'Popular dishes, restaurants, and drinks',
+          icon: '🍔', color: '#fb7185',
+          wordsAr: ['شاورما', 'كبسة', 'برجر', 'سوشي', 'بيتزا', 'مندي', 'فلافل', 'ملوخية', 'باستا', 'تاكو', 'مشاوي', 'مسخن', 'برياني', 'هريس', 'مطبق', 'معصوب', 'منسف', 'لازانيا', 'كشري', 'سمبوسة', 'ستيك', 'رامن', 'موهيتو', 'قهوة عربية'],
+          wordsEn: ['Shawarma', 'Kabsa', 'Burger', 'Sushi', 'Pizza', 'Mandi', 'Falafel', 'Molokhia', 'Pasta', 'Tacos', 'BBQ Grill', 'Musakhan', 'Biryani', 'Harees', 'Mutabbaq', 'Masoub', 'Mansaf', 'Lasagna', 'Koshari', 'Samosa', 'Steak', 'Ramen', 'Mojito', 'Arabic Coffee'],
+          qAr: ['لو طلبناها الحين، كم شخص بيوافق ياكلها؟', 'هل تنوكل بالملعقة ولا باليد؟', 'تناسب الفطور ولا الغداء ولا العشاء آخر الليل؟', 'تحط معها شطة أو صوص معين؟', 'هل ريحتها قوية لما تنطبخ؟', 'تفضلها من مطعم ولا شغل بيت؟'],
+          qEn: ['If we ordered it right now, how many here would agree to eat it?', 'Do you eat it with a spoon/fork or with your hands?', 'Is it best for breakfast, lunch, or late-night cravings?', 'Do you add hot sauce or a special dip with it?', 'Does it have a strong aroma when cooked?', 'Do you prefer it from a restaurant or homemade?'],
+          inPromptAr: 'اكتب إضافتك المفضلة أو الصوص اللي ما تستغني عنه معها:', inPromptEn: 'Write your favorite topping, side, or sauce with it:',
+          outPromptAr: 'اكتب شيء تحب تاكله أو تشربه وقت الجوع بالليل:', outPromptEn: 'Write something you love to eat or drink when hungry late at night:'
+        },
+        {
+          id: 'animals', titleAr: 'حيوانات', titleEn: 'Animals',
+          descAr: 'كائنات حية وظواهر طبيعية مثيرة للنقاش', descEn: 'Wild, marine, and domestic creatures',
+          icon: '🦁', color: '#34d399',
+          wordsAr: ['أسد', 'باندا', 'بطريق', 'دولفين', 'صقر', 'جمل', 'أخطبوط', 'كنغر', 'ثعلب', 'نسر', 'سلحفاة', 'فراشة', 'ذئب', 'زرافة', 'فيل', 'نمر', 'غزال', 'قطة', 'تمساح', 'ببغاء'],
+          wordsEn: ['Lion', 'Panda', 'Penguin', 'Dolphin', 'Falcon', 'Camel', 'Octopus', 'Kangaroo', 'Fox', 'Eagle', 'Turtle', 'Butterfly', 'Wolf', 'Giraffe', 'Elephant', 'Tiger', 'Gazelle', 'Cat', 'Crocodile', 'Parrot'],
+          qAr: ['تقدر تربيه في البيت ولا مستحيل؟', 'هل يعيش في البر، البحر، ولا يطير؟', 'هل هو سريع ولا بطيء؟', 'قد شفته على الطبيعة ولا بس بالتلفزيون؟', 'هل يخوّف ولا لطيف؟'],
+          qEn: ['Could you keep it as a pet at home or no way?', 'Does it live on land, in water, or fly?', 'Is it fast or slow?', 'Have you ever seen one in real life?', 'Is it scary or cute?'],
+          inPromptAr: 'اكتب بيئته الطبيعية أو أبرز صفة شكلية فيه:', inPromptEn: 'Write its natural habitat or most recognizable trait:',
+          outPromptAr: 'اكتب صفة حيوان يعجبك شكله أو سرعته:', outPromptEn: 'Write a trait of an animal whose look or speed you admire:'
+        },
+        {
+          id: 'adventure', titleAr: 'وقت المغامرة', titleEn: 'Adventure Time',
+          descAr: 'شخصيات ومغامرات الكرتون والأبطال الخارقين', descEn: 'Cartoon heroes, adventures, and iconic characters',
+          icon: '🧭', color: '#2dd4bf',
+          wordsAr: ['فين', 'جيك الكلب', 'أميرة العلكة', 'مارسلين', 'بي مو', 'ملك الجليد', 'سبايدرمان', 'باتمان', 'أيرون مان', 'سونيك', 'سوبر ماريو', 'غامبول', 'داروين', 'سبونج بوب', 'بسيط', 'بن تن', 'لوفي', 'غوكو'],
+          wordsEn: ['Finn', 'Jake the Dog', 'Princess Bubblegum', 'Marceline', 'BMO', 'Ice King', 'Spider-Man', 'Batman', 'Iron Man', 'Sonic', 'Super Mario', 'Gumball', 'Darwin', 'SpongeBob', 'Patrick Star', 'Ben 10', 'Luffy', 'Goku'],
+          qAr: ['هل عنده قوة خارقة ولا يعتمد على الذكاء والأدوات؟', 'لونه المميز يلفت النظر من بعيد؟', 'عنده صديق مقرب دايم يمشي معه؟', 'شخصيته مضحكة ولا جادة طول الوقت؟', 'كم مرة شفت حلقة أو فيلم له؟'],
+          qEn: ['Do they have superpowers or rely on gadgets and smarts?', 'Is their signature color easy to spot?', 'Do they always travel with a close sidekick?', 'Are they funny or serious most of the time?', 'How many times have you watched their show or movie?'],
+          inPromptAr: 'اكتب لونه أو أشهر سلاح أو حركة يتميز فيها:', inPromptEn: 'Write their signature color, gadget, or famous move:',
+          outPromptAr: 'اكتب صفة تحبها في أي بطل مغامرات:', outPromptEn: 'Write a trait you love in any adventure hero:'
+        },
+        {
+          id: 'countries', titleAr: 'دول', titleEn: 'Countries',
+          descAr: 'دول عربية وعالمية ومعالم سياحية مشهورة', descEn: 'Arab and world destinations and landmarks',
+          icon: '🌍', color: '#38bdf8',
+          wordsAr: ['السعودية', 'العراق', 'مصر', 'الإمارات', 'الكويت', 'قطر', 'الأردن', 'المغرب', 'تركيا', 'اليابان', 'فرنسا', 'إيطاليا', 'إسبانيا', 'سويسرا', 'بريطانيا', 'أمريكا', 'كوريا الجنوبية', 'البرازيل', 'تايلاند', 'ألمانيا'],
+          wordsEn: ['Saudi Arabia', 'Iraq', 'Egypt', 'UAE', 'Kuwait', 'Qatar', 'Jordan', 'Morocco', 'Turkey', 'Japan', 'France', 'Italy', 'Spain', 'Switzerland', 'UK', 'USA', 'South Korea', 'Brazil', 'Thailand', 'Germany'],
+          qAr: ['سفرها يحتاج فيزا طويلة ولا قريبة منا؟', 'جوها بارد بالشتاء ولا حار أغلب السنة؟', 'مشهورة بأكل معين الكل يحبه؟', 'يتكلمون عربي فيها ولا لغة ثانية؟', 'تتمنى تسافر لها الشهر الجاي؟'],
+          qEn: ['Does traveling there take a long flight or is it nearby?', 'Is the weather cold in winter or warm most of the year?', 'Is it famous for a dish everyone loves?', 'What language do people speak there?', 'Would you want to visit it next month?'],
+          inPromptAr: 'اكتب معلم سياحي أو أكلة تشتهر فيها هالدولة:', inPromptEn: 'Write a famous landmark or dish from this country:',
+          outPromptAr: 'اكتب شيء دايم تسويه لما تسافر أي مكان:', outPromptEn: 'Write something you always do when visiting a new place:'
+        },
+        {
+          id: 'sweets', titleAr: 'الحلويات والمشروبات', titleEn: 'Sweets & Cafes',
+          descAr: 'كنافة، دونات، قهوة، وعصيرات تفتح النفس', descEn: 'Desserts, pastries, specialty coffee, and cold drinks',
+          icon: '🍰', color: '#f472b6',
+          wordsAr: ['كنافة', 'دونات', 'كوكيز', 'بقلاوة', 'تشيز كيك', 'تيراميسو', 'ماتشا', 'شاهي كرك', 'آيس كريم', 'وافل', 'كريب', 'قهوة تركية', 'موهيتو', 'سحلب', 'أم علي', 'بان كيك', 'لقيمات', 'ماكرون', 'ميلك شيك', 'سبانش لاتيه'],
+          wordsEn: ['Kunafa', 'Donut', 'Cookies', 'Baklava', 'Cheesecake', 'Tiramisu', 'Matcha', 'Karak Tea', 'Ice Cream', 'Waffle', 'Crepe', 'Turkish Coffee', 'Mojito', 'Sahlab', 'Om Ali', 'Pancake', 'Luqaimat', 'Macaron', 'Milkshake', 'Spanish Latte'],
+          qAr: ['تتاكل أو تنشرب باردة ولا حارة؟', 'هل سكرها خفيف ولا يرفع السكر من أول لقمة؟', 'متى آخر مرة جربتها؟', 'هل تليق مع القهوة العربية؟', 'فيها شوكولاتة أو قشطة؟'],
+          qEn: ['Is it served hot or ice cold?', 'Is it lightly sweet or super sugary?', 'When was the last time you had it?', 'Does it pair well with coffee?', 'Does it have chocolate or cream?'],
+          inPromptAr: 'اكتب متى تحب تطلبها (صباح، بعد العشاء، في البرد...):', inPromptEn: 'Write when you love ordering it (morning, after dinner, cold weather...):',
+          outPromptAr: 'اكتب وصفاً سريعاً لطعم شيء تطلبه من الكافيه:', outPromptEn: 'Write a quick flavor note of something you order at a cafe:'
+        },
+        {
+          id: 'anime', titleAr: 'الأنمي والكرتون', titleEn: 'Anime & Cartoons',
+          descAr: 'أشهر أعمال الأنمي وأفلام ومسلسلات الكرتون', descEn: 'Famous anime series and animated classics',
+          icon: '⚡', color: '#a855f7',
+          wordsAr: ['ناروتو', 'ون بيس', 'هجوم العمالقة', 'قاتل الشياطين', 'مذكرة الموت', 'دراغون بول', 'هنتر إكس هنتر', 'جوجوتسو كايسن', 'كابتن ماجد', 'المحقق كونان', 'سبونج بوب', 'غامبول', 'توم وجيري', 'بليتش', 'أبطال الديجيتال', 'سولو ليفلينغ', 'سبايدرمان', 'سالي'],
+          wordsEn: ['Naruto', 'One Piece', 'Attack on Titan', 'Demon Slayer', 'Death Note', 'Dragon Ball', 'Hunter x Hunter', 'Jujutsu Kaisen', 'Captain Tsubasa', 'Detective Conan', 'SpongeBob', 'Gumball', 'Tom & Jerry', 'Bleach', 'Digimon', 'Solo Leveling', 'Spider-Man', 'Princess Sara'],
+          qAr: ['هل القصة فيها قتالات خارقة ولا غموض أو كوميديا؟', 'كم حلقة تقريباً أو هل هو طويل جداً؟', 'هل تابعته وأنت صغير ولا قريب؟', 'هل البطل فيه ذكي ولا مندفع؟', 'لو بتعطيه تقييم من ١٠، كم يستاهل؟'],
+          qEn: ['Is it mainly action battles, mystery, or comedy?', 'Is it super long or a short series?', 'Did you watch it as a kid or recently?', 'Is the main hero a strategic genius or reckless?', 'Out of 10, what score would you give it?'],
+          inPromptAr: 'اكتب صفة تميز البطل أو أكثر شيء علق ببالك فيه:', inPromptEn: 'Write a trait of the hero or the most memorable detail:',
+          outPromptAr: 'اكتب كلمة تصف عمل ترفيهي شفته وأعجبك:', outPromptEn: 'Write a word describing a great show you enjoyed:'
+        },
+        {
+          id: 'gamers', titleAr: 'القيمرز والألعاب', titleEn: 'Video Games',
+          descAr: 'ألعاب الفيديو التنافسية، التختيم، والجمعات', descEn: 'Competitive multiplayer, story, and party games',
+          icon: '🎮', color: '#60a5fa',
+          wordsAr: ['ببجي', 'فورتنايت', 'ماين كرافت', 'فيفا', 'كول أوف ديوتي', 'روبلوكس', 'سوبر ماريو', 'دارك سولز', 'جي تي إيه', 'أوفرواتش', 'فالورانت', 'إيلدن رينغ', 'أمونغ أس', 'روكيت ليغ', 'تيكين', 'ريزدنت إيفل', 'أبيكس ليجندز'],
+          wordsEn: ['PUBG', 'Fortnite', 'Minecraft', 'EA FC / FIFA', 'Call of Duty', 'Roblox', 'Super Mario', 'Dark Souls', 'GTA', 'Overwatch', 'Valorant', 'Elden Ring', 'Among Us', 'Rocket League', 'Tekken', 'Resident Evil', 'Apex Legends'],
+          qAr: ['تنلعب أونلاين مع أصحابك ولا تختيم لحالك؟', 'هل ترفع الضغط وتعصبك ولا تروقك؟', 'تلعبها على الجوال ولا البي سي ولا السوني؟', 'فيها أسلحة وتصويب ولا بناء ومغامرات؟', 'كم ساعة تقريباً قضيتها فيها؟'],
+          qEn: ['Do you play it online with friends or solo story mode?', 'Does it tilt you or help you relax?', 'Do you play it on mobile, PC, or console?', 'Does it involve shooting, sports, or building?', 'Roughly how many hours have you sunk into it?'],
+          inPromptAr: 'اكتب كلمة واحدة تصف شعورك أثناء لعبها (حماس، قهر، ضحك...):', inPromptEn: 'Write one word for how it feels playing it (hype, rage, chill...):',
+          outPromptAr: 'اكتب شعورك لما تجلس تلعب مع أخوياك:', outPromptEn: 'Write how you feel gaming with your squad:'
+        },
+        {
+          id: 'series', titleAr: 'المسلسلات والأفلام', titleEn: 'Movies & Series',
+          descAr: 'أضخم المسلسلات العالمية والأفلام الشهيرة', descEn: 'Blockbuster films and hit television shows',
+          icon: '🎬', color: '#f59e0b',
+          wordsAr: ['قيم أوف ثرونز', 'بريزون بريك', 'بريكنغ باد', 'لا كاسا دي بابيل', 'سترينجر ثينقز', 'فريندز', 'سوتس', 'شيرلوك', 'إنترستيلار', 'أفاتار', 'ذا لاست أوف أس', 'هاوس', 'فايكنغز', 'طاش ما طاش', 'الهيبة', 'إنسبشن', 'الجوكر', 'باتمان'],
+          wordsEn: ['Game of Thrones', 'Prison Break', 'Breaking Bad', 'Money Heist', 'Stranger Things', 'Friends', 'Suits', 'Sherlock', 'Interstellar', 'Avatar', 'The Last of Us', 'House MD', 'Vikings', 'Tash Ma Tash', 'Al Hayba', 'Inception', 'Joker', 'The Batman'],
+          qAr: ['هل تصنيفه أكشن، جريمة، خيال علمي، ولا كوميدي؟', 'هل نهايته كانت مرضية برأيك؟', 'تشوفه مع العائلة ولا لحالك؟', 'هل في شخصية فيه الكل يحبها أو يكرهها؟', 'كم موسم أو جزء له تقريباً؟'],
+          qEn: ['Is it action, crime, sci-fi, or comedy?', 'Was the ending satisfying in your opinion?', 'Would you watch it with family or solo?', 'Does it have a character everyone loves or hates?', 'Roughly how many seasons or parts does it have?'],
+          inPromptAr: 'اكتب المكان أو الجو العام اللي تدور فيه الأحداث:', inPromptEn: 'Write the setting or overall vibe of the story:',
+          outPromptAr: 'اكتب أجواء نوع الأفلام أو المسلسلات اللي تحبها:', outPromptEn: 'Write the vibe of movies or shows you usually enjoy:'
+        },
+        {
+          id: 'kpop', titleAr: 'الكيبوب والموسيقى', titleEn: 'K-Pop & Music',
+          descAr: 'فرق الكيبوب العالمية وأشهر نجوم الغناء', descEn: 'Global K-Pop groups and iconic music artists',
+          icon: '🎵', color: '#ec4899',
+          wordsAr: ['BTS', 'BLACKPINK', 'EXO', 'TWICE', 'Stray Kids', 'NewJeans', 'SEVENTEEN', 'NCT', 'ITZY', 'aespa', 'فيروز', 'أم كلثوم', 'محمد عبده', 'تايلور سويفت', 'ذا ويكند', 'إمينيم', 'بيلي إيليش'],
+          wordsEn: ['BTS', 'BLACKPINK', 'EXO', 'TWICE', 'Stray Kids', 'NewJeans', 'SEVENTEEN', 'NCT', 'ITZY', 'aespa', 'Fairuz', 'Umm Kulthum', 'Mohammed Abdu', 'Taylor Swift', 'The Weeknd', 'Eminem', 'Billie Eilish'],
+          qAr: ['هل هو فنان منفرد ولا فرقة كاملة؟', 'الأغاني بالعربي، الكوري، ولا الإنجليزي؟', 'هل يشتهرون بالرقص الاستعراضي ولا الطرب الهادئ؟', 'تسمع لهم في السيارة ولا في الجيم؟', 'هل جمهورهم ضخم على السوشيال ميديا؟'],
+          qEn: ['Is it a solo artist or a full group?', 'Are their songs in Arabic, Korean, or English?', 'Are they known for intense choreography or chill vocals?', 'Do you listen to them in the car or at the gym?', 'Do they have a massive fanbase online?'],
+          inPromptAr: 'اكتب متى أو وين تفضل تسمع لهم:', inPromptEn: 'Write when or where you prefer listening to them:',
+          outPromptAr: 'اكتب كيف تختار أغانيك المفضلة بالعادة:', outPromptEn: 'Write how you usually pick songs for your playlist:'
+        },
+        {
+          id: 'fruits', titleAr: 'الفواكه والخضار', titleEn: 'Fruits & Veggies',
+          descAr: 'خيارات منعشة ومضحكة لأسئلة التحجير السريعة', descEn: 'Fresh picks for quick, hilarious bluffing rounds',
+          icon: '🍉', color: '#22c55e',
+          wordsAr: ['فراولة', 'مانجو', 'بطيخ', 'أفوكادو', 'رمان', 'برتقال', 'موز', 'تفاح', 'أناناس', 'كيوي', 'جزر', 'طماطم', 'باذنجان', 'بطاطس', 'خيار', 'ليمون', 'عنب', 'كرز', 'جوز هند', 'تين'],
+          wordsEn: ['Strawberry', 'Mango', 'Watermelon', 'Avocado', 'Pomegranate', 'Orange', 'Banana', 'Apple', 'Pineapple', 'Kiwi', 'Carrot', 'Tomato', 'Eggplant', 'Potato', 'Cucumber', 'Lemon', 'Grapes', 'Cherry', 'Coconut', 'Fig'],
+          qAr: ['ينأكل بقشره ولا لازم تقشره؟', 'طعمه حلو، حامض، ولا ينطبخ مع الأكل؟', 'وش لونه من برّا ومن جوّا؟', 'يتسوى منه عصير مشهور؟', 'حجمه كبير ولا صغير في اليد؟'],
+          qEn: ['Do you eat it with the peel or peel it first?', 'Is it sweet, sour, or cooked in savory dishes?', 'What colors is it outside and inside?', 'Is it popular for making juice?', 'Is it large or small in your hand?'],
+          inPromptAr: 'اكتب لونه من الداخل أو طريقة أكله المفضلة عندك:', inPromptEn: 'Write its inside color or your favorite way to eat it:',
+          outPromptAr: 'اكتب صفة مفضلة عندك في الفواكه أو الخضار:', outPromptEn: 'Write a quality you like in fruits or veggies:'
+        },
+        {
+          id: 'places', titleAr: 'الأماكن والمهن', titleEn: 'Places & Jobs',
+          descAr: 'أماكن لعبة الجاسوس الكلاسيكية وأشهر المهن', descEn: 'Classic spy locations and famous professions',
+          icon: '📍', color: '#38bdf8',
+          wordsAr: ['مستشفى', 'مدرسة', 'مطار', 'ملعب كرة قدم', 'مركبة فضائية', 'غواصة', 'متحف', 'محكمة', 'سيرك', 'مكتبة', 'فندق خمس نجوم', 'محطة قطار', 'طبيب جراح', 'طيار', 'رائد فضاء', 'مبرمج', 'شيف', 'محقق جنائي'],
+          wordsEn: ['Hospital', 'School', 'Airport', 'Football Stadium', 'Spaceship', 'Submarine', 'Museum', 'Courtroom', 'Circus', 'Library', '5-Star Hotel', 'Train Station', 'Surgeon', 'Pilot', 'Astronaut', 'Software Engineer', 'Chef', 'Detective'],
+          qAr: ['هل تزوره يومياً ولا في مناسبات معينة؟', 'هل يحتاج لبس رسمي أو زي خاص؟', 'هل يكون فيه زحمة ناس ولا هدوء؟', 'تروحه بالصيف ولا بأي وقت بالسنة؟', 'كم تقضي فيه من الوقت عادةً؟'],
+          qEn: ['Do people go there daily or on special occasions?', 'Does it require a uniform or dress code?', 'Is it usually crowded or quiet?', 'Can you visit it any time of the year?', 'How long do people normally spend there?'],
+          inPromptAr: 'اكتب أداة أو شيء واحد تلاقيه هناك دائماً:', inPromptEn: 'Write one tool or object you always find there:',
+          outPromptAr: 'اكتب شيء تحب تاخذه معك لما تطلع من البيت:', outPromptEn: 'Write something you like taking along whenever going out:'
+        },
+        {
+          id: 'tech', titleAr: 'تقنية وتطبيقات', titleEn: 'Tech & Apps',
+          descAr: 'تطبيقات التواصل، الأجهزة الذكية، والذكاء الاصطناعي', descEn: 'Social apps, smart gadgets, and AI tools',
+          icon: '📱', color: '#06b6d4',
+          wordsAr: ['تيك توك', 'إنستغرام', 'واتساب', 'يوتيوب', 'شات جي بي تي', 'آيفون', 'بلايستيشن', 'واي فاي', 'بلوتوث', 'طائرة درون', 'نظارة واقع افتراضي', 'سناب شات', 'ديسكورد', 'تليغرام', 'باور بانك', 'ساعة ذكية'],
+          wordsEn: ['TikTok', 'Instagram', 'WhatsApp', 'YouTube', 'ChatGPT', 'iPhone', 'PlayStation', 'Wi-Fi', 'Bluetooth', 'Drone', 'VR Headset', 'Snapchat', 'Discord', 'Telegram', 'Power Bank', 'Smartwatch'],
+          qAr: ['هل تستخدمه كل يوم ولا بس وقت الحاجة؟', 'هل يشتغل بدون إنترنت؟', 'هل يضيع وقتك كثير ولا ينجز لك شغلك؟', 'تقدر تعيش أسبوع كامل بدونه؟', 'يميل للشباب أكثر ولا يستخدمه الكل؟'],
+          qEn: ['Do you use it daily or only when needed?', 'Does it work without internet?', 'Does it waste hours or boost productivity?', 'Could you live an entire week without it?', 'Do mostly young people use it or everyone?'],
+          inPromptAr: 'اكتب كم ساعة باليوم تقريباً تقضيها عليه أو تستخدمه:', inPromptEn: 'Write roughly how many hours a day you use it:',
+          outPromptAr: 'اكتب كم ساعة تستخدم جوالك باليوم تقريباً:', outPromptEn: 'Write roughly how many hours a day you use your phone:'
+        }
+      ];
+
+      // ============================================================
+      // 2. SOUND ENGINE & HAPTICS
+      // ============================================================
+      let audioCtx = null;
+      function playSound(type) {
+        if (!state.settings.soundEffects) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (type === 'win') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.08);
+            osc.frequency.setValueAtTime(783.99, now + 0.16);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.start(now); osc.stop(now + 0.36);
+          } else if (type === 'alert') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.linearRampToValueAtTime(220, now + 0.18);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now); osc.stop(now + 0.23);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(type === 'reveal' ? 620 : 520, now);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now); osc.stop(now + 0.09);
+          }
+        } catch (_) {}
+      }
+
+      function vibrate(ms = 18) {
+        if (state.settings.haptics && navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (_) {}
+        }
+      }
+
+      // ============================================================
+      // 3. STATE & STORAGE
+      // ============================================================
+      const STORAGE_KEY = 'barra_alsalfah_web_v2';
+      const AVATAR_PALETTE = ['#38bdf8', '#2dd4bf', '#a855f7', '#fbbf24', '#fb7185', '#34d399', '#60a5fa', '#f472b6'];
+
+      function makeId(len = 12) {
+        const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        let out = '';
+        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function makeRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function loadSaved() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch (_) {
+          return {};
+        }
+      }
+
+      const saved = loadSaved();
+      const state = {
+        tab: 'play',
+        myUid: saved.myUid || makeId(14),
+        nickname: saved.nickname || '',
+        avatarColor: saved.avatarColor || AVATAR_PALETTE[Math.floor(Math.random() * AVATAR_PALETTE.length)],
+        customPacks: Array.isArray(saved.customPacks) ? saved.customPacks : [],
+        localPlayers: Array.isArray(saved.localPlayers) && saved.localPlayers.length >= 3
+          ? saved.localPlayers
+          : [
+              { id: 'l1', name: 'أحمد', score: 0, color: '#38bdf8' },
+              { id: 'l2', name: 'سارة', score: 0, color: '#2dd4bf' },
+              { id: 'l3', name: 'يوسف', score: 0, color: '#fbbf24' },
+              { id: 'l4', name: 'مريم', score: 0, color: '#a855f7' }
+            ],
+        settings: Object.assign({
+          lang: 'ar',
+          forceRtl: true,
+          glassOpacity: 0.56,
+          glassBlur: 18,
+          smooth120Hz: true,
+          discussionSeconds: 120,
+          drawingSeconds: 15,
+          outsiderCount: 0,
+          chaosMode: false,
+          soundEffects: true,
+          haptics: true,
+          selectedMode: 'CLASSIC',
+          selectedCatIds: ['objects', 'food', 'animals'],
+          roundsCount: 3
+        }, saved.settings || {}),
+        // Network & Online Room
+        mqttStatus: 'connecting',
+        joinInputCode: '',
+        online: {
+          inRoom: false,
+          roomCode: saved.lastRoomCode || '',
+          isHost: saved.lastRoomHost || false,
+          publicState: null, // synced room state from host
+          mySecret: null,    // synced private secret from host
+          revealedCard: false,
+          localVoteTarget: null,
+          localGuessWord: null,
+          myAnswerDraft: '',
+          chatDraft: '',
+          showChat: true,
+          drawColor: '#38bdf8',
+          drawWidth: 5
+        },
+        // Local Pass & Play Session
+        localGame: {
+          active: false,
+          phase: 'SETUP', // SETUP, ROLE_REVEAL, CLASSIC, ANSWERS_INPUT, BOARD_REVIEW, DRAWING, VOTING, REVEAL, GUESS, SUMMARY
+          mode: 'CLASSIC',
+          catId: 'food',
+          secretWord: '',
+          outsiderIds: [],
+          revealIndex: 0,
+          cardOpen: false,
+          answerIndex: 0,
+          answers: {},
+          drawTurn: 0,
+          strokes: [],
+          voteIndex: 0,
+          votes: {},
+          guessedWord: null,
+          timerLeft: 0,
+          qIdx: 0
+        }
+      };
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            myUid: state.myUid,
+            nickname: state.nickname,
+            avatarColor: state.avatarColor,
+            customPacks: state.customPacks,
+            localPlayers: state.localPlayers,
+            settings: state.settings,
+            lastRoomCode: state.online.inRoom ? state.online.roomCode : '',
+            lastRoomHost: state.online.inRoom ? state.online.isHost : false
+          }));
+        } catch (_) {}
+      }
+
+      function applyThemePrefs() {
+        const root = document.documentElement;
+        const isEn = state.settings.lang === 'en';
+        root.lang = isEn ? 'en' : 'ar';
+        root.dir = (state.settings.forceRtl && !isEn) || (state.settings.forceRtl && isEn && saved.explicitRtl) ? 'rtl' : (isEn ? 'ltr' : 'rtl');
+        if (!isEn) root.dir = 'rtl';
+        else root.dir = state.settings.forceRtlOverride === true ? 'rtl' : 'ltr';
+
+        root.style.setProperty('--glass-alpha', state.settings.glassOpacity.toFixed(2));
+        root.style.setProperty('--glass-blur', Math.round(state.settings.glassBlur) + 'px');
+        root.style.setProperty('--anim-speed', state.settings.smooth120Hz ? '0.18s' : '0.01s');
+        document.getElementById('langToggleBtn').textContent = isEn ? 'العربية' : 'English';
+        document.getElementById('soundToggleBtn').textContent = state.settings.soundEffects ? '🔊' : '🔇';
+        const navLabels = isEn
+          ? { appName: 'Barra Al-Salfah', navPlay: 'Play', navPacks: 'Packs', navRules: 'Rules', navSettings: 'Settings' }
+          : { appName: 'برا السالفة', navPlay: 'العب', navPacks: 'الأقسام', navRules: 'القوانين', navSettings: 'الإعدادات' };
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (navLabels[k]) el.textContent = navLabels[k];
+        });
+      }
+
+      // Safe HTML Escape
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function allCategories() {
+        const customs = state.customPacks.map(c => ({
+          id: c.id,
+          titleAr: c.title,
+          titleEn: c.title,
+          descAr: `حزمة مخصصة (${c.words.length} كلمة)`,
+          descEn: `Custom pack (${c.words.length} words)`,
+          icon: '⭐',
+          color: '#38bdf8',
+          wordsAr: c.words,
+          wordsEn: c.words,
+          qAr: ['كم مرة تسمع عنه في حياتك؟', 'لو وصفته بكلمة وحدة إيش بتكون؟', 'يناسب جمعة الأصحاب ولا العائلة؟'],
+          qEn: ['How often do you hear about it?', 'Describe it in one word!', 'Great for friends or family?'],
+          inPromptAr: 'اكتب كلمة تلمّح للسالفة بدون ما تحرقها:',
+          inPromptEn: 'Write a subtle hint word:',
+          outPromptAr: 'اكتب كلمة عامة تناسب الجلسة:',
+          outPromptEn: 'Write a general fitting word:',
+          isCustom: true
+        }));
+        return [...BUILT_IN_CATEGORIES, ...customs];
+      }
+
+      function getCategoryById(id) {
+        return allCategories().find(c => c.id === id) || BUILT_IN_CATEGORIES[0];
+      }
+
+      function isEn() { return state.settings.lang === 'en'; }
+      function t(ar, en) { return isEn() ? en : ar; }
+
+      // ============================================================
+      // 4. MULTI-PHONE ONLINE MULTIPLAYER (MQTT over WSS)
+      // ============================================================
+      const BROKERS = [
+        'wss://broker.emqx.io:8084/mqtt',
+        'wss://broker.hivemq.com:8884/mqtt'
+      ];
+      let brokerIdx = 0;
+      let mqttClient = null;
+      let subscribedRoom = '';
+      let hostTimerInterval = null;
+      let hostHeartbeatInterval = null;
+      // Authoritative host-only secret state (never sent in full to clients)
+      const hostSecrets = {
+        roundKey: '',
+        secretWord: '',
+        outsiderUids: [],
+        categoryId: 'objects',
+        candidateWords: []
+      };
+
+      function topicBase(code) {
+        return `barra_alsalfah_online_v2/room/${code}`;
+      }
+
+      function updateNetUi(status) {
+        state.mqttStatus = status;
+        const dot = document.getElementById('netDot');
+        const lbl = document.getElementById('netLabel');
+        dot.classList.remove('online', 'offline');
+        if (status === 'connected') {
+          dot.classList.add('online');
+          lbl.textContent = t('متصل أونلاين', 'Online');
+        } else if (status === 'connecting') {
+          lbl.textContent = t('جاري الربط', 'Connecting');
+        } else {
+          dot.classList.add('offline');
+          lbl.textContent = t('انقطع الاتصال', 'Offline');
+        }
+      }
+
+      function connectMqtt() {
+        if (typeof mqtt === 'undefined') {
+          updateNetUi('offline');
+          return;
+        }
+        try {
+          if (mqttClient) {
+            try { mqttClient.end(true); } catch (_) {}
+          }
+          updateNetUi('connecting');
+          const url = BROKERS[brokerIdx % BROKERS.length];
+          mqttClient = mqtt.connect(url, {
+            clientId: 'bas_' + state.myUid + '_' + Math.floor(Math.random() * 9999),
+            clean: true,
+            reconnectPeriod: 3500,
+            connectTimeout: 8000,
+            keepalive: 25
+          });
+
+          mqttClient.on('connect', () => {
+            updateNetUi('connected');
+            if (state.online.inRoom && state.online.roomCode) {
+              subscribeRoomTopics(state.online.roomCode);
+              if (!state.online.isHost) {
+                sendAction({
+                  type: 'JOIN',
+                  uid: state.myUid,
+                  name: getEffectiveName(),
+                  color: state.avatarColor
+                });
+              } else if (state.online.publicState) {
+                publishHostState();
+              }
+            }
+          });
+
+          mqttClient.on('reconnect', () => updateNetUi('connecting'));
+          mqttClient.on('offline', () => updateNetUi('offline'));
+          mqttClient.on('error', () => {
+            brokerIdx++;
+            updateNetUi('offline');
+          });
+
+          mqttClient.on('message', (topic, payloadBuf) => {
+            try {
+              const data = JSON.parse(payloadBuf.toString());
+              handleMqttMessage(topic, data);
+            } catch (_) {}
+          });
+        } catch (_) {
+          updateNetUi('offline');
+        }
+      }
+
+      function subscribeRoomTopics(code) {
+        if (!mqttClient || !mqttClient.connected) return;
+        const base = topicBase(code);
+        if (subscribedRoom && subscribedRoom !== code) {
+          const oldBase = topicBase(subscribedRoom);
+          mqttClient.unsubscribe([`${oldBase}/state`, `${oldBase}/secret/${state.myUid}`, `${oldBase}/actions`]);
+        }
+        subscribedRoom = code;
+        const topics = [`${base}/state`, `${base}/secret/${state.myUid}`];
+        if (state.online.isHost) topics.push(`${base}/actions`);
+        mqttClient.subscribe(topics, { qos: 1 });
+      }
+
+      function sendAction(action) {
+        if (!state.online.roomCode) return;
+        if (state.online.isHost) {
+          processHostAction(action);
+          return;
+        }
+        if (!mqttClient || !mqttClient.connected) {
+          showToast(t('انتظر عودة الاتصال بالإنترنت...', 'Waiting for connection...'));
+          return;
+        }
+        mqttClient.publish(`${topicBase(state.online.roomCode)}/actions`, JSON.stringify(action), { qos: 1 });
+      }
+
+      function publishHostState() {
+        if (!state.online.isHost || !state.online.publicState || !mqttClient || !mqttClient.connected) return;
+        const code = state.online.roomCode;
+        mqttClient.publish(
+          `${topicBase(code)}/state`,
+          JSON.stringify(state.online.publicState),
+          { qos: 1, retain: true }
+        );
+      }
+
+      function publishPlayerSecret(uid, payload) {
+        if (!state.online.isHost || !mqttClient || !mqttClient.connected) return;
+        const code = state.online.roomCode;
+        mqttClient.publish(
+          `${topicBase(code)}/secret/${uid}`,
+          JSON.stringify(payload),
+          { qos: 1, retain: true }
+        );
+      }
+
+      function handleMqttMessage(topic, data) {
+        const code = state.online.roomCode;
+        if (!code) return;
+        const base = topicBase(code);
+
+        if (topic === `${base}/state`) {
+          if (!data || !data.roomCode) return;
+          // Ignore stale/empty wipe if room was closed
+          if (data.closed) {
+            showToast(t('المضيف أغلق الغرفة', 'Host closed the room'));
+            leaveOnlineRoomLocal();
+            return;
+          }
+          // Check if kicked
+          const stillIn = (data.players || []).some(p => p.uid === state.myUid);
+          if (!state.online.isHost && state.online.publicState && !stillIn) {
+            showToast(t('تمت إزالتك أو انتهت الجلسة في هذه الغرفة', 'Removed from room'));
+            leaveOnlineRoomLocal();
+            return;
+          }
+          const prevPhase = state.online.publicState ? state.online.publicState.phase : '';
+          state.online.publicState = data;
+          if (data.phase !== prevPhase) {
+            if (data.phase === 'ROLE_REVEAL') {
+              state.online.revealedCard = false;
+              state.online.localVoteTarget = null;
+              state.online.localGuessWord = null;
+              state.online.myAnswerDraft = '';
+            }
+            playSound(data.phase === 'ROUND_SUMMARY' ? 'win' : 'tap');
+            vibrate(25);
+          }
+          render();
+          // Redraw canvas if drawing phase or board review
+          if (data.mode === 'DRAWING' && (data.phase === 'IN_GAME' || data.phase === 'BOARD_REVIEW')) {
+            setTimeout(redrawOnlineCanvas, 20);
+          }
+        } else if (topic === `${base}/secret/${state.myUid}`) {
+          state.online.mySecret = data;
+          render();
+        } else if (topic === `${base}/actions` && state.online.isHost) {
+          processHostAction(data);
+        }
+      }
+
+      function getEffectiveName() {
+        const clean = (state.nickname || '').trim();
+        return clean || t('لاعب', 'Player');
+      }
+
+      function createOnlineRoom() {
+        const name = (document.getElementById('nicknameInput')?.value || state.nickname || '').trim();
+        if (!name) {
+          showToast(t('اكتب اسمك أولاً قبل إنشاء الغرفة', 'Enter your nickname first'));
+          return;
+        }
+        state.nickname = name;
+        const code = makeRoomCode();
+        state.online.inRoom = true;
+        state.online.isHost = true;
+        state.online.roomCode = code;
+        state.online.mySecret = null;
+        state.online.revealedCard = false;
+        state.online.publicState = {
+          roomCode: code,
+          hostUid: state.myUid,
+          phase: 'LOBBY',
+          mode: state.settings.selectedMode,
+          roundsTotal: state.settings.roundsCount,
+          roundIndex: 1,
+          selectedCatIds: [...state.settings.selectedCatIds],
+          outsiderCountConfig: state.settings.outsiderCount,
+          chaosMode: state.settings.chaosMode,
+          discussionSeconds: state.settings.discussionSeconds,
+          drawingSeconds: state.settings.drawingSeconds,
+          players: [{
+            uid: state.myUid,
+            name: name,
+            color: state.avatarColor,
+            score: 0,
+            lastDelta: 0,
+            ready: false,
+            isHost: true,
+            online: true
+          }],
+          chat: [{ id: makeId(6), name: 'برا السالفة', text: t(`تم فتح الغرفة ${code} بنجاح! شارك الكود أو QR مع أصدقائك.`, `Room ${code} opened! Share the code or QR with friends.`) }],
+          questionIdx: 0,
+          categoryId: state.settings.selectedCatIds[0] || 'objects',
+          timerRemaining: state.settings.discussionSeconds,
+          answers: {},
+          strokes: [],
+          currentDrawUid: state.myUid,
+          drawTurnIdx: 0,
+          votes: {},
+          revealedOutsiderUids: [],
+          revealedWord: '',
+          outsiderGuess: '',
+          topVotedUid: '',
+          updatedAt: Date.now()
+        };
+        persist();
+        subscribeRoomTopics(code);
+        publishHostState();
+        startHostLoop();
+        playSound('win');
+        render();
+      }
+
+      function joinOnlineRoom(codeInput) {
+        const raw = (codeInput || '').trim().toUpperCase();
+        // Extract ?room=XXXX if full URL pasted
+        let code = raw;
+        const m = raw.match(/[?&]ROOM=([A-Z0-9]{4})/i) || raw.match(/([A-Z0-9]{4})$/);
+        if (m) code = m[1].toUpperCase();
+        if (!/^[A-Z0-9]{4}$/.test(code)) {
+          showToast(t('أدخل كود غرفة صحيح من 4 أحرف/أرقام', 'Enter a valid 4-character room code'));
+          return;
+        }
+        const nameEl = document.getElementById('nicknameInput');
+        const name = (nameEl ? nameEl.value : state.nickname).trim();
+        if (!name) {
+          state.joinInputCode = code;
+          showToast(t('اكتب اسمك في خانة الاسم ثم اضغط انضمام', 'Enter your nickname first then tap Join'));
+          if (nameEl) nameEl.focus();
+          return;
+        }
+        state.nickname = name;
+        state.online.inRoom = true;
+        state.online.isHost = false;
+        state.online.roomCode = code;
+        state.online.publicState = null;
+        state.online.mySecret = null;
+        persist();
+        subscribeRoomTopics(code);
+        sendAction({
+          type: 'JOIN',
+          uid: state.myUid,
+          name: name,
+          color: state.avatarColor
+        });
+        playSound('tap');
+        render();
+      }
+
+      function leaveOnlineRoom() {
+        if (state.online.inRoom && state.online.roomCode) {
+          if (state.online.isHost && mqttClient && mqttClient.connected) {
+            mqttClient.publish(`${topicBase(state.online.roomCode)}/state`, JSON.stringify({ closed: true }), { qos: 1, retain: true });
+          } else {
+            sendAction({ type: 'LEAVE', uid: state.myUid });
+          }
+        }
+        leaveOnlineRoomLocal();
+      }
+
+      function leaveOnlineRoomLocal() {
+        stopHostLoop();
+        state.online.inRoom = false;
+        state.online.isHost = false;
+        state.online.roomCode = '';
+        state.online.publicState = null;
+        state.online.mySecret = null;
+        persist();
+        render();
+      }
+
+      // Host authoritative round lifecycle
+      function startOnlineRound(isNextRound = false) {
+        const pub = state.online.publicState;
+        if (!pub || !state.online.isHost) return;
+        if (pub.players.length < 3) {
+          showToast(t('تحتاج 3 لاعبين على الأقل داخل الغرفة للبدء', 'Need at least 3 players in room to start'));
+          return;
+        }
+
+        const catPool = pub.selectedCatIds.length ? pub.selectedCatIds : ['objects'];
+        const chosenCatId = catPool[Math.floor(Math.random() * catPool.length)];
+        const cat = getCategoryById(chosenCatId);
+        const wordsList = cat.wordsAr;
+        const wordIdx = Math.floor(Math.random() * wordsList.length);
+        const secretAr = wordsList[wordIdx] || wordsList[0];
+        const secretEn = (cat.wordsEn[wordIdx] || secretAr);
+
+        // Determine outsiders
+        const playerUids = pub.players.map(p => p.uid);
+        let numOutsiders = pub.outsiderCountConfig === 0
+          ? (playerUids.length >= 7 ? 2 : 1)
+          : Math.min(pub.outsiderCountConfig, Math.max(1, playerUids.length - 1));
+        let outsiderUids = [];
+        if (pub.chaosMode && Math.random() < 0.14) {
+          outsiderUids = [...playerUids];
+        } else {
+          const shuffled = [...playerUids].sort(() => Math.random() - 0.5);
+          outsiderUids = shuffled.slice(0, numOutsiders);
+        }
+
+        hostSecrets.roundKey = makeId(8);
+        hostSecrets.secretWord = secretAr;
+        hostSecrets.secretWordEn = secretEn;
+        hostSecrets.outsiderUids = outsiderUids;
+        hostSecrets.categoryId = cat.id;
+        // Build 8 candidate words for outsider guess
+        const wrong = wordsList.filter(w => w !== secretAr).sort(() => Math.random() - 0.5).slice(0, 7);
+        hostSecrets.candidateWords = [secretAr, ...wrong].sort(() => Math.random() - 0.5);
+
+        pub.roundIndex = isNextRound ? pub.roundIndex + 1 : 1;
+        pub.phase = 'ROLE_REVEAL';
+        pub.categoryId = cat.id;
+        pub.questionIdx = Math.floor(Math.random() * cat.qAr.length);
+        pub.answers = {};
+        pub.strokes = [];
+        pub.drawTurnIdx = 0;
+        pub.currentDrawUid = pub.players[0].uid;
+        pub.votes = {};
+        pub.revealedOutsiderUids = [];
+        pub.revealedWord = '';
+        pub.outsiderGuess = '';
+        pub.topVotedUid = '';
+        pub.players = pub.players.map(p => ({ ...p, ready: false, lastDelta: 0 }));
+        pub.updatedAt = Date.now();
+
+        // Dispatch individual secret to each phone via private topic!
+        pub.players.forEach(p => {
+          const isOut = outsiderUids.includes(p.uid);
+          const payload = {
+            roundKey: hostSecrets.roundKey,
+            isOutsider: isOut,
+            secretWordAr: isOut ? '' : secretAr,
+            secretWordEn: isOut ? '' : secretEn,
+            categoryId: cat.id,
+            candidateWords: isOut ? hostSecrets.candidateWords : []
+          };
+          if (p.uid === state.myUid) state.online.mySecret = payload;
+          publishPlayerSecret(p.uid, payload);
+        });
+
+        state.online.revealedCard = false;
+        publishHostState();
+        render();
+      }
+
+      function processHostAction(action) {
+        const pub = state.online.publicState;
+        if (!pub || !action || !action.type) return;
+
+        switch (action.type) {
+          case 'JOIN': {
+            const exists = pub.players.find(p => p.uid === action.uid);
+            if (!exists) {
+              if (pub.players.length >= 20) return;
+              pub.players.push({
+                uid: action.uid,
+                name: String(action.name || 'لاعب').slice(0, 22),
+                color: action.color || AVATAR_PALETTE[pub.players.length % AVATAR_PALETTE.length],
+                score: 0,
+                lastDelta: 0,
+                ready: false,
+                isHost: false,
+                online: true
+              });
+              pub.chat.push({ id: makeId(6), name: 'النظام', text: `انضم ${String(action.name).slice(0, 22)} إلى الغرفة 👋` });
+              if (pub.chat.length > 40) pub.chat.shift();
+            } else {
+              exists.name = String(action.name || exists.name).slice(0, 22);
+              exists.online = true;
+              // Re-send secret if game is ongoing
+              if (pub.phase !== 'LOBBY' && hostSecrets.roundKey) {
+                const isOut = hostSecrets.outsiderUids.includes(exists.uid);
+                publishPlayerSecret(exists.uid, {
+                  roundKey: hostSecrets.roundKey,
+                  isOutsider: isOut,
+                  secretWordAr: isOut ? '' : hostSecrets.secretWord,
+                  secretWordEn: isOut ? '' : (hostSecrets.secretWordEn || hostSecrets.secretWord),
+                  categoryId: hostSecrets.categoryId,
+                  candidateWords: isOut ? hostSecrets.candidateWords : []
+                });
+              }
+            }
+            break;
+          }
+          case 'LEAVE': {
+            pub.players = pub.players.filter(p => p.uid !== action.uid);
+            break;
+          }
+          case 'KICK': {
+            if (action.uid !== pub.hostUid) {
+              pub.players = pub.players.filter(p => p.uid !== action.uid);
+            }
+            break;
+          }
+          case 'SET_READY': {
+            const pl = pub.players.find(p => p.uid === action.uid);
+            if (pl) pl.ready = !!action.ready;
+            if (pub.phase === 'ROLE_REVEAL' && pub.players.length >= 3 && pub.players.every(p => p.ready)) {
+              advanceFromRoleReveal();
+            }
+            break;
+          }
+          case 'NEXT_QUESTION': {
+            const cat = getCategoryById(pub.categoryId);
+            pub.questionIdx = (pub.questionIdx + 1) % cat.qAr.length;
+            break;
+          }
+          case 'SUBMIT_ANSWER': {
+            if (pub.phase !== 'IN_GAME' || pub.mode !== 'ANSWERS') return;
+            pub.answers[action.uid] = String(action.text || '').trim().slice(0, 120);
+            if (pub.players.every(p => (pub.answers[p.uid] || '').length > 0)) {
+              pub.phase = 'BOARD_REVIEW';
+            }
+            break;
+          }
+          case 'ADD_STROKE': {
+            if (pub.phase !== 'IN_GAME' || pub.mode !== 'DRAWING') return;
+            if (action.uid !== pub.currentDrawUid) return;
+            if (pub.strokes.length < 300) pub.strokes.push(action.stroke);
+            break;
+          }
+          case 'UNDO_STROKE': {
+            if (pub.phase !== 'IN_GAME' || pub.mode !== 'DRAWING') return;
+            if (action.uid !== pub.currentDrawUid) return;
+            for (let i = pub.strokes.length - 1; i >= 0; i--) {
+              if (pub.strokes[i].uid === action.uid) {
+                pub.strokes.splice(i, 1);
+                break;
+              }
+            }
+            break;
+          }
+          case 'CLEAR_CANVAS': {
+            if (action.uid === pub.currentDrawUid || action.uid === pub.hostUid) {
+              pub.strokes = [];
+            }
+            break;
+          }
+          case 'NEXT_DRAW_TURN': {
+            if (pub.phase !== 'IN_GAME' || pub.mode !== 'DRAWING') return;
+            if (action.uid !== pub.currentDrawUid && action.uid !== pub.hostUid) return;
+            advanceDrawingTurn();
+            return;
+          }
+          case 'SUBMIT_VOTE': {
+            if (pub.phase !== 'VOTING') return;
+            if (action.targetUid && action.targetUid !== action.uid) {
+              pub.votes[action.uid] = action.targetUid;
+              if (pub.players.every(p => !!pub.votes[p.uid])) {
+                finishOnlineVoting();
+                return;
+              }
+            }
+            break;
+          }
+          case 'SUBMIT_GUESS': {
+            if (pub.phase !== 'OUTSIDER_GUESS') return;
+            if (!hostSecrets.outsiderUids.includes(action.uid)) return;
+            finalizeOnlineRoundWithGuess(String(action.word || ''));
+            return;
+          }
+          case 'CHAT': {
+            const txt = String(action.text || '').trim().slice(0, 140);
+            if (!txt) return;
+            pub.chat.push({ id: makeId(6), name: String(action.name || 'لاعب').slice(0, 20), text: txt });
+            if (pub.chat.length > 40) pub.chat.shift();
+            break;
+          }
+        }
+        pub.updatedAt = Date.now();
+        publishHostState();
+        render();
+        if (pub.mode === 'DRAWING' && (pub.phase === 'IN_GAME' || pub.phase === 'BOARD_REVIEW')) {
+          setTimeout(redrawOnlineCanvas, 10);
+        }
+      }
+
+      function advanceFromRoleReveal() {
+        const pub = state.online.publicState;
+        if (!pub) return;
+        pub.phase = 'IN_GAME';
+        if (pub.mode === 'CLASSIC') {
+          pub.timerRemaining = pub.discussionSeconds;
+        } else if (pub.mode === 'DRAWING') {
+          pub.drawTurnIdx = 0;
+          pub.currentDrawUid = pub.players[0].uid;
+          pub.timerRemaining = pub.drawingSeconds;
+        }
+        pub.updatedAt = Date.now();
+        publishHostState();
+        render();
+      }
+
+      function advanceDrawingTurn() {
+        const pub = state.online.publicState;
+        if (!pub) return;
+        if (pub.drawTurnIdx + 1 < pub.players.length) {
+          pub.drawTurnIdx++;
+          pub.currentDrawUid = pub.players[pub.drawTurnIdx].uid;
+          pub.timerRemaining = pub.drawingSeconds;
+        } else {
+          pub.phase = 'BOARD_REVIEW';
+        }
+        pub.updatedAt = Date.now();
+        publishHostState();
+        render();
+        setTimeout(redrawOnlineCanvas, 20);
+      }
+
+      function finishOnlineVoting() {
+        const pub = state.online.publicState;
+        if (!pub) return;
+        const counts = {};
+        Object.values(pub.votes).forEach(target => {
+          counts[target] = (counts[target] || 0) + 1;
+        });
+        let topUid = '';
+        let topVotes = -1;
+        Object.entries(counts).forEach(([uid, cnt]) => {
+          if (cnt > topVotes) { topVotes = cnt; topUid = uid; }
+        });
+        pub.topVotedUid = topUid;
+        pub.revealedOutsiderUids = [...hostSecrets.outsiderUids];
+        pub.revealedWord = hostSecrets.secretWord;
+        pub.phase = 'REVEAL_OUTSIDER';
+        pub.updatedAt = Date.now();
+        publishHostState();
+        render();
+      }
+
+      function finalizeOnlineRoundWithGuess(guessWord) {
+        const pub = state.online.publicState;
+        if (!pub) return;
+        pub.outsiderGuess = guessWord;
+        const outsiderSet = new Set(hostSecrets.outsiderUids);
+        const caught = outsiderSet.has(pub.topVotedUid);
+        const guessedCorrect = guessWord === hostSecrets.secretWord;
+
+        pub.players = pub.players.map(p => {
+          let delta = 0;
+          if (outsiderSet.has(p.uid)) {
+            if (!caught) delta += 100;
+            if (guessedCorrect) delta += 100;
+          } else {
+            if (outsiderSet.has(pub.votes[p.uid])) delta += 100;
+          }
+          return { ...p, score: (p.score || 0) + delta, lastDelta: delta };
+        });
+
+        pub.phase = pub.roundIndex >= pub.roundsTotal ? 'MATCH_OVER' : 'ROUND_SUMMARY';
+        pub.updatedAt = Date.now();
+        publishHostState();
+        render();
+      }
+
+      function startHostLoop() {
+        stopHostLoop();
+        hostTimerInterval = setInterval(() => {
+          const pub = state.online.publicState;
+          if (!pub || !state.online.isHost) return;
+          if (pub.phase === 'IN_GAME' && (pub.mode === 'CLASSIC' || pub.mode === 'DRAWING')) {
+            if (pub.timerRemaining > 0) {
+              pub.timerRemaining--;
+              if (pub.timerRemaining === 0 && pub.mode === 'DRAWING') {
+                advanceDrawingTurn();
+                return;
+              }
+              if (pub.timerRemaining % 3 === 0 || pub.timerRemaining <= 5) {
+                publishHostState();
+              }
+              const timerEl = document.getElementById('onlineTimerBadge');
+              if (timerEl) timerEl.textContent = formatSec(pub.timerRemaining);
+            }
+          }
+        }, 1000);
+        hostHeartbeatInterval = setInterval(() => {
+          if (state.online.isHost && state.online.publicState) publishHostState();
+        }, 7000);
+      }
+
+      function stopHostLoop() {
+        clearInterval(hostTimerInterval);
+        clearInterval(hostHeartbeatInterval);
+      }
+
+      function formatSec(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      }
+
+      // ============================================================
+      // 5. QR CODE GENERATION & CAMERA SCANNER
+      // ============================================================
+      function inviteUrlFor(code) {
+        return `https://k9rde.github.io/Play/play.html?room=${code}`;
+      }
+
+      function renderQrSvgInto(el, text) {
+        if (!el) return;
+        if (typeof qrcode !== 'undefined') {
+          const qr = qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          el.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+        } else {
+          el.innerHTML = `<div style="padding:16px;color:#050a18;font-weight:800;">${esc(text)}</div>`;
+        }
+      }
+
+      let qrStream = null;
+      let qrRaf = 0;
+
+      function openQrScanner() {
+        const modal = document.getElementById('qrScannerModal');
+        modal.classList.add('open');
+        document.getElementById('qrScannerTitle').textContent = t('امسح باركود الغرفة بالكاميرا', 'Scan Room QR Code');
+        document.getElementById('qrScannerHint').textContent = t('وجّه الكاميرا نحو باركود صديقك للدخول تلقائياً', 'Point camera at friend QR code to join');
+        document.getElementById('qrManualJoinBtn').textContent = t('انضمام', 'Join');
+        startQrCamera();
+      }
+
+      function stopQrScanner() {
+        cancelAnimationFrame(qrRaf);
+        if (qrStream) {
+          qrStream.getTracks().forEach(tr => tr.stop());
+          qrStream = null;
+        }
+        document.getElementById('qrScannerModal').classList.remove('open');
+      }
+
+      async function startQrCamera() {
+        const video = document.getElementById('qrVideo');
+        const canvas = document.getElementById('qrScanCanvas');
+        const hint = document.getElementById('qrScannerHint');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          hint.textContent = t('المتصفح لا يدعم فتح الكاميرا هنا — أدخل الكود يدوياً بالأسفل.', 'Camera unavailable here — enter code manually below.');
+          return;
+        }
+        try {
+          qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+          video.srcObject = qrStream;
+          await video.play();
+          const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+          const scanFrame = async () => {
+            if (!qrStream) return;
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+              try {
+                let rawValue = '';
+                if (detector) {
+                  const codes = await detector.detect(video);
+                  if (codes && codes.length) rawValue = codes[0].rawValue || '';
+                } else if (typeof jsQR !== 'undefined') {
+                  canvas.width = video.videoWidth;
+                  canvas.height = video.videoHeight;
+                  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                  const found = jsQR(img.data, img.width, img.height);
+                  if (found) rawValue = found.data || '';
+                }
+                if (rawValue) {
+                  const m = rawValue.match(/([A-Z0-9]{4})/i);
+                  if (m) {
+                    const code = m[1].toUpperCase();
+                    playSound('win');
+                    vibrate(30);
+                    stopQrScanner();
+                    joinOnlineRoom(code);
+                    return;
+                  }
+                }
+              } catch (_) {}
+            }
+            qrRaf = requestAnimationFrame(scanFrame);
+          };
+          qrRaf = requestAnimationFrame(scanFrame);
+        } catch (_) {
+          hint.textContent = t('تم رفض إذن الكاميرا — يمكنك كتابة كود الغرفة بالأسفل.', 'Camera permission denied — type room code below.');
+        }
+      }
+
+      // ============================================================
+      // 6. DRAWING CANVAS (Shared Online & Local)
+      // ============================================================
+      let activeStroke = null;
+
+      function bindCanvasEvents(canvas, getCanDraw, onStrokeDone) {
+        if (!canvas || canvas.dataset.bound) return;
+        canvas.dataset.bound = '1';
+
+        const getNormPos = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const pt = e.touches ? e.touches[0] : e;
+          return {
+            x: Math.max(0, Math.min(1, (pt.clientX - rect.left) / rect.width)),
+            y: Math.max(0, Math.min(1, (pt.clientY - rect.top) / rect.height))
+          };
+        };
+
+        const start = (e) => {
+          if (!getCanDraw()) return;
+          e.preventDefault();
+          const pos = getNormPos(e);
+          activeStroke = {
+            uid: state.myUid,
+            color: state.online.drawColor,
+            width: state.online.drawWidth,
+            pts: [pos]
+          };
+        };
+
+        const move = (e) => {
+          if (!activeStroke) return;
+          e.preventDefault();
+          const pos = getNormPos(e);
+          const pts = activeStroke.pts;
+          const prev = pts[pts.length - 1];
+          if (Math.hypot(pos.x - prev.x, pos.y - prev.y) > 0.008) {
+            pts.push(pos);
+            drawStrokesOnCanvas(canvas, [...(getCurrentStrokes()), activeStroke]);
+          }
+        };
+
+        const end = () => {
+          if (!activeStroke) return;
+          const finished = activeStroke;
+          activeStroke = null;
+          onStrokeDone(finished);
+        };
+
+        canvas.addEventListener('pointerdown', start);
+        canvas.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', end);
+      }
+
+      function getCurrentStrokes() {
+        if (state.online.inRoom && state.online.publicState) return state.online.publicState.strokes || [];
+        return state.localGame.strokes || [];
+      }
+
+      function drawStrokesOnCanvas(canvas, strokes) {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.round(rect.width * dpr));
+        const h = Math.max(240, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#070d1e';
+        ctx.fillRect(0, 0, w, h);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        (strokes || []).forEach(st => {
+          if (!st.pts || st.pts.length === 0) return;
+          ctx.strokeStyle = st.color || '#38bdf8';
+          ctx.lineWidth = (st.width || 5) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(st.pts[0].x * w, st.pts[0].y * h);
+          for (let i = 1; i < st.pts.length; i++) {
+            ctx.lineTo(st.pts[i].x * w, st.pts[i].y * h);
+          }
+          if (st.pts.length === 1) ctx.lineTo(st.pts[0].x * w + 0.5, st.pts[0].y * h + 0.5);
+          ctx.stroke();
+        });
+      }
+
+      function redrawOnlineCanvas() {
+        const canvas = document.getElementById('onlineDrawCanvas');
+        if (!canvas || !state.online.publicState) return;
+        drawStrokesOnCanvas(canvas, state.online.publicState.strokes || []);
+        const canDraw = state.online.publicState.phase === 'IN_GAME' && state.online.publicState.currentDrawUid === state.myUid;
+        bindCanvasEvents(canvas, () => {
+          return state.online.publicState && state.online.publicState.phase === 'IN_GAME' && state.online.publicState.currentDrawUid === state.myUid;
+        }, (stroke) => {
+          sendAction({ type: 'ADD_STROKE', uid: state.myUid, stroke });
+        });
+      }
+
+      // ============================================================
+      // 7. LOCAL PASS & PLAY LOGIC
+      // ============================================================
+      let localTimerInt = null;
+      function startLocalPassPlay() {
+        if (state.localPlayers.length < 3) {
+          showToast(t('أضف 3 لاعبين على الأقل للبدء', 'Add at least 3 players'));
+          return;
+        }
+        const cats = state.settings.selectedCatIds.length ? state.settings.selectedCatIds : ['objects'];
+        const catId = cats[Math.floor(Math.random() * cats.length)];
+        const cat = getCategoryById(catId);
+        const words = isEn() ? cat.wordsEn : cat.wordsAr;
+        const word = words[Math.floor(Math.random() * words.length)];
+        const ids = state.localPlayers.map(p => p.id);
+        let cnt = state.settings.outsiderCount === 0 ? (ids.length >= 7 ? 2 : 1) : Math.min(state.settings.outsiderCount, ids.length - 1);
+        let outIds = (state.settings.chaosMode && Math.random() < 0.14) ? [...ids] : [...ids].sort(() => Math.random() - 0.5).slice(0, cnt);
+
+        state.localGame = {
+          active: true,
+          phase: 'ROLE_REVEAL',
+          mode: state.settings.selectedMode,
+          catId,
+          secretWord: word,
+          outsiderIds: outIds,
+          revealIndex: 0,
+          cardOpen: false,
+          answerIndex: 0,
+          answers: {},
+          drawTurn: 0,
+          strokes: [],
+          voteIndex: 0,
+          votes: {},
+          guessedWord: null,
+          timerLeft: state.settings.selectedMode === 'DRAWING' ? state.settings.drawingSeconds : state.settings.discussionSeconds,
+          qIdx: Math.floor(Math.random() * cat.qAr.length)
+        };
+        playSound('win');
+        render();
+      }
+
+      function startLocalTimer(onZero) {
+        clearInterval(localTimerInt);
+        localTimerInt = setInterval(() => {
+          if (!state.localGame.active) { clearInterval(localTimerInt); return; }
+          if (state.localGame.timerLeft > 0) {
+            state.localGame.timerLeft--;
+            const el = document.getElementById('localTimerBadge');
+            if (el) el.textContent = formatSec(state.localGame.timerLeft);
+            if (state.localGame.timerLeft === 0 && onZero) onZero();
+          }
+        }, 1000);
+      }
+
+      // ============================================================
+      // 8. RENDERERS (Tabs + Online Room + Local Game)
+      // ============================================================
+      function render() {
+        const container = document.getElementById('mainContent');
+        document.querySelectorAll('.nav-item').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === state.tab);
+        });
+
+        if (state.tab === 'play') {
+          if (state.online.inRoom) {
+            container.innerHTML = renderOnlineRoomView();
+            wireOnlineRoomEvents();
+          } else if (state.localGame.active) {
+            container.innerHTML = renderLocalGameView();
+            wireLocalGameEvents();
+          } else {
+            container.innerHTML = renderPlayHubView();
+            wirePlayHubEvents();
+          }
+        } else if (state.tab === 'packs') {
+          container.innerHTML = renderPacksView();
+          wirePacksEvents();
+        } else if (state.tab === 'rules') {
+          container.innerHTML = renderRulesView();
+        } else {
+          container.innerHTML = renderSettingsView();
+          wireSettingsEvents();
+        }
+      }
+
+      function renderPlayHubView() {
+        const mode = state.settings.selectedMode;
+        const cats = allCategories();
+        return `
+          <section class="glass-card hero-card">
+            <img class="hero-bg" src="app/src/main/res/drawable/img_party_hero_1796321724846.jpg" alt="" />
+            <div class="hero-overlay">
+              <div class="hero-badges">
+                <button id="openVipBadgeBtn" class="pill-btn amber" type="button">🎁 ${t('مزايا VIP مجاناً', 'Free VIP Perks')}</button>
+                <span class="pill-btn teal">⚡ ${t('120Hz • زجاجي سائل', '120Hz • Liquid Glass')}</span>
+              </div>
+              <h1 class="hero-title">${t('برا السالفة', 'Barra Al-Salfah')}</h1>
+              <p class="hero-sub">${t('العب أونلاين كل واحد على تلفونه عبر كود الغرفة أو باركود QR في أي متصفح!', 'Play online together on separate phones via room code or QR in any browser!')}</p>
+            </div>
+          </section>
+
+          <!-- Online Multiplayer Card -->
+          <section class="glass-card accent-cyan">
+            <div class="sec-title">🌐 ${t('اللعب الأونلاين (متعدد الجوالات)', 'Online Multiplayer (Every Phone)')}</div>
+            <p class="sec-sub">${t('أنشئ غرفة وأرسل الكود أو الـ QR لأصدقائك ليدخل كل شخص من تلفونه مباشرة بدون تسجيل حساب', 'Create a room and share the code or QR so friends join directly on their phones with zero sign-up')}</p>
+
+            <label style="display:block;font-size:0.82rem;font-weight:700;color:var(--text-soft);margin-bottom:6px;">${t('اسمك المستعار', 'Your Nickname')}</label>
+            <input id="nicknameInput" class="glass-input" maxlength="20" value="${esc(state.nickname)}" placeholder="${t('مثال: كيمو', 'e.g. Alex')}" style="margin-bottom:12px;" />
+
+            <div class="grid-2" style="margin-bottom:10px;">
+              <button id="createRoomBtn" class="btn-primary" type="button">✨ ${t('إنشاء غرفة', 'Create Room')}</button>
+              <button id="scanQrBtn" class="btn-secondary cyan" type="button">📷 ${t('امسح QR', 'Scan QR')}</button>
+            </div>
+
+            <div class="row-gap">
+              <input id="joinCodeInput" class="glass-input code-input" maxlength="60" value="${esc(state.joinInputCode)}" placeholder="ABCD" />
+              <button id="joinRoomBtn" class="btn-secondary teal" style="width:auto;min-width:116px;" type="button">${t('انضم لغرفة', 'Join Room')}</button>
+            </div>
+          </section>
+
+          <!-- Game Modes Card -->
+          <section class="glass-card accent-violet">
+            <div class="sec-title">🎯 ${t('أنماط اللعب', 'Game Modes')}</div>
+            <p class="sec-sub">${t('اختر النمط قبل إنشاء الغرفة أو بدء اللعب المحلي', 'Pick your favorite mode for online rooms or pass & play')}</p>
+            <div class="grid-3">
+              <button class="mode-card ${mode === 'CLASSIC' ? 'active' : ''}" data-mode="CLASSIC" type="button">
+                <span class="mode-icon">💬</span>
+                <span class="mode-name">${t('كلاسيكي', 'Classic')}</span>
+              </button>
+              <button class="mode-card ${mode === 'ANSWERS' ? 'active' : ''}" data-mode="ANSWERS" type="button">
+                <span class="mode-icon">📝</span>
+                <span class="mode-name">${t('الأجوبة', 'Answers')}</span>
+              </button>
+              <button class="mode-card ${mode === 'DRAWING' ? 'active' : ''}" data-mode="DRAWING" type="button">
+                <span class="mode-icon">🎨</span>
+                <span class="mode-name">${t('الرسم', 'Drawing')}</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Categories Quick Select -->
+          <section class="glass-card">
+            <div class="row-gap" style="justify-content:space-between;margin-bottom:8px;">
+              <div class="sec-title" style="margin-bottom:0;">🧩 ${t('الأقسام المختارة', 'Selected Packs')}</div>
+              <span class="pill-btn cyan">${state.settings.selectedCatIds.length} ${t('حزم', 'packs')}</span>
+            </div>
+            <div class="row-wrap">
+              ${cats.map(c => `
+                <button class="chip-pick ${state.settings.selectedCatIds.includes(c.id) ? 'active' : ''}" data-cat="${esc(c.id)}" type="button">
+                  <span>${c.icon}</span>
+                  <span>${esc(isEn() ? c.titleEn : c.titleAr)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Local Pass & Play Card -->
+          <section class="glass-card accent-teal">
+            <div class="sec-title">📱 ${t('اللعب المحلي (نفس الجوال)', 'Local Pass & Play (One Device)')}</div>
+            <p class="sec-sub">${t('مرّر الجوال بين الأصحاب في نفس الجلسة بدون إنترنت', 'Pass one phone around the group')}</p>
+            <div class="row-gap" style="margin-bottom:10px;">
+              <input id="newLocalPlayerInput" class="glass-input" maxlength="20" placeholder="${t('أضف اسم لاعب...', 'Add player name...')}" />
+              <button id="addLocalPlayerBtn" class="btn-secondary teal" style="width:auto;min-width:86px;" type="button">+ ${t('إضافة', 'Add')}</button>
+            </div>
+            <div class="row-wrap" style="margin-bottom:12px;">
+              ${state.localPlayers.map(p => `
+                <span class="pill-btn" style="border-color:${p.color};">
+                  <span>${esc(p.name)} (${p.score})</span>
+                  ${state.localPlayers.length > 3 ? `<button class="remove-local-p" data-pid="${p.id}" style="color:var(--rose);font-weight:900;padding:0 4px;" type="button">×</button>` : ''}
+                </span>
+              `).join('')}
+            </div>
+            <button id="startLocalGameBtn" class="btn-primary teal" type="button">▶ ${t('ابدأ اللعب المحلي الآن', 'Start Local Game')}</button>
+          </section>
+        `;
+      }
+
+      function wirePlayHubEvents() {
+        document.getElementById('openVipBadgeBtn')?.addEventListener('click', openVipModal);
+        document.getElementById('createRoomBtn')?.addEventListener('click', createOnlineRoom);
+        document.getElementById('scanQrBtn')?.addEventListener('click', openQrScanner);
+        document.getElementById('joinRoomBtn')?.addEventListener('click', () => {
+          joinOnlineRoom(document.getElementById('joinCodeInput').value);
+        });
+        document.getElementById('nicknameInput')?.addEventListener('input', e => {
+          state.nickname = e.target.value;
+          persist();
+        });
+        document.querySelectorAll('.mode-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playSound('tap');
+            state.settings.selectedMode = btn.dataset.mode;
+            persist();
+            render();
+          });
+        });
+        document.querySelectorAll('.chip-pick[data-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playSound('tap');
+            const id = btn.dataset.cat;
+            const list = state.settings.selectedCatIds;
+            if (list.includes(id)) {
+              if (list.length > 1) state.settings.selectedCatIds = list.filter(x => x !== id);
+              else showToast(t('اختر قسماً واحداً على الأقل', 'Keep at least 1 pack selected'));
+            } else {
+              list.push(id);
+            }
+            persist();
+            render();
+          });
+        });
+        document.getElementById('addLocalPlayerBtn')?.addEventListener('click', () => {
+          const inp = document.getElementById('newLocalPlayerInput');
+          const name = (inp.value || '').trim();
+          if (!name) return;
+          if (state.localPlayers.length >= 20) { showToast(t('الحد الأقصى 20 لاعباً', 'Max 20 players')); return; }
+          state.localPlayers.push({ id: makeId(6), name, score: 0, color: AVATAR_PALETTE[state.localPlayers.length % AVATAR_PALETTE.length] });
+          inp.value = '';
+          playSound('tap');
+          persist();
+          render();
+        });
+        document.querySelectorAll('.remove-local-p').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.localPlayers = state.localPlayers.filter(p => p.id !== btn.dataset.pid);
+            persist();
+            render();
+          });
+        });
+        document.getElementById('startLocalGameBtn')?.addEventListener('click', startLocalPassPlay);
+      }
+
+      // ------------------------------------------------------------
+      // ONLINE ROOM VIEW
+      // ------------------------------------------------------------
+      function renderOnlineRoomView() {
+        const pub = state.online.publicState;
+        const code = state.online.roomCode;
+        if (!pub) {
+          return `
+            <section class="glass-card accent-cyan" style="text-align:center;padding:34px 18px;">
+              <div style="font-size:2.2rem;margin-bottom:10px;">🛰️</div>
+              <h2 style="font-weight:800;margin-bottom:6px;">${t('جاري الاتصال بالغرفة', 'Joining Room')} ${esc(code)}...</h2>
+              <p class="sec-sub">${t('يتم مزامنة اللاعبين عبر المتصفح، تأكد أن صاحب الغرفة متصل حالياً', 'Syncing room state with host...')}</p>
+              <button id="cancelJoinRoomBtn" class="btn-secondary rose" type="button">${t('إلغاء ومغادرة', 'Cancel & Leave')}</button>
+            </section>
+          `;
+        }
+
+        const isHost = state.online.isHost || pub.hostUid === state.myUid;
+        const cat = getCategoryById(pub.categoryId);
+        const mySec = state.online.mySecret;
+        const headerBar = `
+          <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;">
+            <span class="pill-btn cyan">🔑 ${t('غرفة', 'Room')}: <strong style="letter-spacing:0.15em;">${esc(code)}</strong></span>
+            <div class="row-gap">
+              <button id="openRoomQrBtn" class="pill-btn teal" type="button">📷 QR</button>
+              <button id="leaveOnlineBtn" class="pill-btn rose" type="button">${t('خروج', 'Leave')}</button>
+            </div>
+          </div>
+        `;
+
+        let bodyHtml = '';
+
+        if (pub.phase === 'LOBBY') {
+          const allCats = allCategories();
+          bodyHtml = `
+            <section class="glass-card accent-cyan">
+              <div class="sec-title">🏠 ${t('صالة انتظار اللاعبين', 'Online Waiting Lobby')}</div>
+              <div class="room-code-box">
+                <div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">${t('شارك هذا الكود مع أصدقائك', 'Share this code with friends')}</div>
+                  <div class="room-code-digits">${esc(code)}</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <button id="copyCodeBtn" class="pill-btn cyan" type="button">📋 ${t('نسخ الكود', 'Copy Code')}</button>
+                  <button id="shareRoomBtn" class="pill-btn amber" type="button">🔗 ${t('مشاركة الرابط', 'Share Link')}</button>
+                </div>
+              </div>
+
+              <div style="text-align:center;margin:12px 0;">
+                <div id="inlineLobbyQr" class="qr-box"></div>
+                <div style="font-size:0.78rem;color:var(--text-soft);margin-top:8px;">${t('أي صديق يمسح هذا الـ QR بكاميرته ينضم فوراً على تلفونه!', 'Any friend scanning this QR joins instantly on their phone!')}</div>
+              </div>
+
+              <div class="divider"></div>
+              <div class="row-gap" style="justify-content:space-between;margin-bottom:8px;">
+                <strong style="font-size:0.95rem;">👥 ${t('اللاعبون', 'Players')} (${pub.players.length}/20)</strong>
+                <span class="pill-btn violet">${modeLabel(pub.mode)} • ${pub.roundsTotal} ${t('جولات', 'rounds')}</span>
+              </div>
+              <div>
+                ${pub.players.map(p => `
+                  <div class="player-row ${p.uid === state.myUid ? 'me' : ''}">
+                    <div class="row-gap">
+                      <div class="avatar-dot" style="background:${p.color};">${esc(p.name.charAt(0))}</div>
+                      <div>
+                        <div style="font-weight:800;font-size:0.94rem;">${esc(p.name)} ${p.uid === state.myUid ? t('(أنت)', '(You)') : ''}</div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);">${p.isHost ? '👑 ' + t('المضيف', 'Host') : t('متصل', 'Connected')} • ${p.score} ${t('نقطة', 'pts')}</div>
+                      </div>
+                    </div>
+                    ${isHost && !p.isHost ? `<button class="pill-btn rose kick-player-btn" data-uid="${p.uid}" type="button">✕</button>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+
+              ${isHost ? `
+                <div class="divider"></div>
+                <div style="font-weight:800;font-size:0.92rem;margin-bottom:8px;">⚙️ ${t('إعدادات الغرفة (للمضيف)', 'Host Room Controls')}</div>
+                <div class="grid-3" style="margin-bottom:10px;">
+                  <button class="mode-card ${pub.mode === 'CLASSIC' ? 'active' : ''} host-mode-btn" data-mode="CLASSIC" type="button"><span class="mode-icon">💬</span><span class="mode-name">${t('كلاسيكي', 'Classic')}</span></button>
+                  <button class="mode-card ${pub.mode === 'ANSWERS' ? 'active' : ''} host-mode-btn" data-mode="ANSWERS" type="button"><span class="mode-icon">📝</span><span class="mode-name">${t('الأجوبة', 'Answers')}</span></button>
+                  <button class="mode-card ${pub.mode === 'DRAWING' ? 'active' : ''} host-mode-btn" data-mode="DRAWING" type="button"><span class="mode-icon">🎨</span><span class="mode-name">${t('الرسم', 'Drawing')}</span></button>
+                </div>
+                <div class="row-gap" style="justify-content:space-between;margin-bottom:10px;">
+                  <span style="font-size:0.85rem;font-weight:700;">${t('عدد الجولات:', 'Rounds:')} <strong>${pub.roundsTotal}</strong></span>
+                  <div class="row-gap">
+                    <button id="hostRoundsMinus" class="pill-btn" type="button">-</button>
+                    <button id="hostRoundsPlus" class="pill-btn" type="button">+</button>
+                  </div>
+                </div>
+                <div class="row-wrap" style="margin-bottom:14px;">
+                  ${allCats.map(c => `
+                    <button class="chip-pick ${pub.selectedCatIds.includes(c.id) ? 'active' : ''} host-cat-btn" data-cat="${esc(c.id)}" type="button">${c.icon} ${esc(isEn() ? c.titleEn : c.titleAr)}</button>
+                  `).join('')}
+                </div>
+                <button id="hostStartGameBtn" class="btn-primary teal" type="button" ${pub.players.length < 3 ? 'disabled' : ''}>
+                  ▶ ${pub.players.length < 3 ? t('بانتظار 3 لاعبين على الأقل...', 'Waiting for 3+ players...') : t('ابدأ الجولة الآن!', 'Start Match Now!')}
+                </button>
+              ` : `
+                <div class="glass-card" style="text-align:center;margin:10px 0 0;background:rgba(56,189,248,0.08);">
+                  ⏳ ${t('بانتظار المضيف لبدء اللعبة...', 'Waiting for host to start the game...')}
+                </div>
+              `}
+            </section>
+          `;
+        } else if (pub.phase === 'ROLE_REVEAL') {
+          const isRevealed = state.online.revealedCard;
+          const isOut = mySec ? mySec.isOutsider : false;
+          const secretWord = mySec ? (isEn() ? (mySec.secretWordEn || mySec.secretWordAr) : mySec.secretWordAr) : '...';
+          const mePlayer = pub.players.find(p => p.uid === state.myUid);
+          const readyCount = pub.players.filter(p => p.ready).length;
+
+          bodyHtml = `
+            <section class="glass-card accent-cyan">
+              <div class="row-gap" style="justify-content:space-between;margin-bottom:10px;">
+                <span class="pill-btn amber">${t('الجولة', 'Round')} ${pub.roundIndex}/${pub.roundsTotal}</span>
+                <span class="pill-btn teal">${cat.icon} ${esc(isEn() ? cat.titleEn : cat.titleAr)}</span>
+              </div>
+              <div id="secretRoleCard" class="secret-reveal-card ${isRevealed ? (isOut ? 'revealed-outsider' : 'revealed-insider') : ''}">
+                ${!isRevealed ? `
+                  <div style="font-size:2.4rem;margin-bottom:8px;">🙈</div>
+                  <h2 style="font-weight:900;margin-bottom:6px;">${t('اضغط هنا لكشف دورك السري', 'Tap to Reveal Your Secret Role')}</h2>
+                  <p class="sec-sub" style="margin:0;">${t('تأكد أن لا أحد ينظر إلى شاشة جوالك!', 'Keep your phone screen hidden!')}</p>
+                ` : (isOut ? `
+                  <div style="font-size:2.4rem;margin-bottom:8px;">🕵️‍♂️</div>
+                  <h2 style="font-weight:900;color:var(--rose);margin-bottom:6px;">${t('أنت برا السالفة!', 'You Are the Outsider!')}</h2>
+                  <p class="sec-sub" style="color:var(--text-soft);margin:0;">${t('حاول التمويه واكتشف الموضوع بدون ما تنكشف!', 'Bluff smartly and figure out the secret word!')}</p>
+                ` : `
+                  <div style="font-size:2rem;margin-bottom:6px;">🔐</div>
+                  <div style="font-size:0.86rem;color:var(--teal);font-weight:700;">${t('الكلمة السرية هي:', 'Secret Word:')}</div>
+                  <h2 style="font-size:2rem;font-weight:900;color:#fff;margin:6px 0;">${esc(secretWord)}</h2>
+                  <p class="sec-sub" style="margin:0;">${t('اسأل وجاوب بذكاء لتكشف اللي برا السالفة!', 'Give subtle clues and spot the outsider!')}</p>
+                `)}
+              </div>
+              <div style="margin-top:12px;">
+                <button id="toggleReadyBtn" class="btn-primary ${mePlayer?.ready ? 'teal' : ''}" type="button">
+                  ${mePlayer?.ready ? `✓ ${t('أنت جاهز', 'Ready')} (${readyCount}/${pub.players.length})` : t('اضغط عند الاستعداد', 'I Am Ready!')}
+                </button>
+                ${isHost ? `<button id="hostForceStartPhaseBtn" class="btn-secondary amber" style="margin-top:8px;" type="button">⚡ ${t('الانتقال لمرحلة اللعب فوراً', 'Start Round Now')}</button>` : ''}
+              </div>
+            </section>
+          `;
+        } else if (pub.phase === 'IN_GAME') {
+          const isOut = mySec ? mySec.isOutsider : false;
+          const secretWord = mySec ? (isEn() ? (mySec.secretWordEn || mySec.secretWordAr) : mySec.secretWordAr) : '...';
+
+          if (pub.mode === 'CLASSIC') {
+            const qArr = isEn() ? cat.qEn : cat.qAr;
+            const qText = qArr[pub.questionIdx % qArr.length];
+            bodyHtml = `
+              <section class="glass-card accent-cyan">
+                <div class="row-gap" style="justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill-btn teal">${cat.icon} ${esc(isEn() ? cat.titleEn : cat.titleAr)}</span>
+                  <span id="onlineTimerBadge" class="pill-btn amber">⏱ ${formatSec(pub.timerRemaining)}</span>
+                </div>
+                <div class="glass-card" style="background:rgba(56,189,248,0.1);border-color:rgba(56,189,248,0.35);text-align:center;">
+                  <div style="font-size:0.78rem;color:var(--cyan);font-weight:700;margin-bottom:6px;">💡 ${t('سؤال مقترح للنقاش:', 'Suggested Discussion Question:')}</div>
+                  <div style="font-size:1.1rem;font-weight:800;">${esc(qText)}</div>
+                  ${isHost ? `<button id="nextQuestionBtn" class="pill-btn cyan" style="margin-top:10px;" type="button">🔄 ${t('سؤال آخر', 'Next Question')}</button>` : ''}
+                </div>
+                <div style="font-size:0.84rem;color:var(--text-soft);text-align:center;margin-bottom:10px;">
+                  ${isOut ? t('دورك: مَوّه وأسأل أسئلة ذكية!', 'Your role: Blend in!') : `${t('تذكير بكلمتك السرية:', 'Your secret word:')} <strong style="color:var(--teal);">${esc(secretWord)}</strong>`}
+                </div>
+                ${isHost ? `<button id="hostGoVoteBtn" class="btn-primary amber" type="button">🗳️ ${t('ابدأ التصويت الآن', 'Start Voting')}</button>` : `<p class="sec-sub" style="text-align:center;margin:0;">${t('اسألوا بعض صوتياً أو بالدردشة حتى يبدأ المضيف التصويت', 'Discuss & ask questions until host opens voting')}</p>`}
+              </section>
+            `;
+          } else if (pub.mode === 'ANSWERS') {
+            const myAnswer = pub.answers[state.myUid] || '';
+            const answeredCount = Object.keys(pub.answers).length;
+            const promptText = isOut ? (isEn() ? cat.outPromptEn : cat.outPromptAr) : (isEn() ? cat.inPromptEn : cat.inPromptAr);
+
+            bodyHtml = `
+              <section class="glass-card accent-violet">
+                <div class="row-gap" style="justify-content:space-between;margin-bottom:10px;">
+                  <span class="pill-btn violet">📝 ${t('نمط الأجوبة السرية', 'Secret Answers')}</span>
+                  <span class="pill-btn teal">${answeredCount}/${pub.players.length} ${t('أجابوا', 'answered')}</span>
+                </div>
+                <div class="glass-card" style="background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.4);">
+                  <div style="font-size:0.8rem;color:#d8b4fe;font-weight:700;margin-bottom:4px;">${t('سؤالك الخاص:', 'Your Private Prompt:')}</div>
+                  <div style="font-size:1.05rem;font-weight:800;">${esc(promptText)}</div>
+                  ${!isOut ? `<div style="font-size:0.82rem;color:var(--teal);margin-top:6px;">🔐 ${esc(secretWord)}</div>` : ''}
+                </div>
+                ${myAnswer ? `
+                  <div class="glass-card" style="background:rgba(34,197,94,0.12);border-color:rgba(34,197,94,0.4);text-align:center;">
+                    ✓ ${t('تم إرسال إجابتك:', 'Your answer sent:')} <strong>${esc(myAnswer)}</strong>
+                  </div>
+                ` : `
+                  <input id="onlineAnswerInput" class="glass-input" maxlength="100" value="${esc(state.online.myAnswerDraft)}" placeholder="${t('اكتب إجابتك هنا...', 'Type your secret answer...')}" style="margin-bottom:10px;" />
+                  <button id="submitOnlineAnswerBtn" class="btn-primary" type="button">📤 ${t('إرسال الإجابة', 'Submit Answer')}</button>
+                `}
+                ${isHost ? `<button id="hostForceReviewBtn" class="btn-secondary amber" style="margin-top:10px;" type="button">👀 ${t('عرض جميع الإجابات الآن', 'Reveal All Answers')}</button>` : ''}
+              </section>
+            `;
+          } else if (pub.mode === 'DRAWING') {
+            const drawer = pub.players.find(p => p.uid === pub.currentDrawUid);
+            const isMyTurn = pub.currentDrawUid === state.myUid;
+            const colors = ['#38bdf8', '#2dd4bf', '#fbbf24', '#fb7185', '#a855f7', '#ffffff'];
+
+            bodyHtml = `
+              <section class="glass-card accent-teal">
+                <div class="row-gap" style="justify-content:space-between;margin-bottom:8px;">
+                  <span class="pill-btn ${isMyTurn ? 'teal' : 'cyan'}">🎨 ${isMyTurn ? t('دورك بالرسم!', 'Your Turn to Draw!') : `${t('يرسم الآن:', 'Drawing:')} ${esc(drawer?.name || '')}`}</span>
+                  <span id="onlineTimerBadge" class="pill-btn amber">⏱ ${formatSec(pub.timerRemaining)}</span>
+                </div>
+                <div style="font-size:0.82rem;color:var(--text-soft);margin-bottom:8px;text-align:center;">
+                  ${isOut ? t('أنت برا السالفة — ارسم بذكاء!', 'Outsider — blend in!') : `${t('ارسم تلميحاً لـ:', 'Sketch a clue for:')} <strong style="color:var(--teal);">${esc(secretWord)}</strong>`}
+                </div>
+                <div class="canvas-wrap"><canvas id="onlineDrawCanvas"></canvas></div>
+                ${isMyTurn ? `
+                  <div class="row-gap" style="justify-content:space-between;margin-top:10px;">
+                    <div class="row-gap">
+                      ${colors.map(col => `<button class="color-swatch ${state.online.drawColor === col ? 'active' : ''}" data-color="${col}" style="background:${col};color:${col};" type="button"></button>`).join('')}
+                    </div>
+                    <div class="row-gap">
+                      <button id="onlineUndoStrokeBtn" class="pill-btn amber" type="button">↩ ${t('تراجع', 'Undo')}</button>
+                      <button id="onlineFinishDrawTurnBtn" class="pill-btn teal" type="button">✓ ${t('تم', 'Done')}</button>
+                    </div>
+                  </div>
+                ` : ''}
+                ${isHost && !isMyTurn ? `<button id="hostNextDrawBtn" class="btn-secondary amber" style="margin-top:10px;" type="button">⏭ ${t('الدور التالي', 'Next Drawer')}</button>` : ''}
+              </section>
+            `;
+          }
+        } else if (pub.phase === 'BOARD_REVIEW') {
+          bodyHtml = `
+            <section class="glass-card accent-violet">
+              <div class="sec-title">🧐 ${t('كشف الأدلة والنقاش', 'Clue Review & Discussion')}</div>
+              ${pub.mode === 'DRAWING' ? `<div class="canvas-wrap" style="margin-bottom:12px;"><canvas id="onlineDrawCanvas"></canvas></div>` : ''}
+              ${pub.mode === 'ANSWERS' ? `
+                <div>
+                  ${pub.players.map(p => `
+                    <div class="player-row">
+                      <div>
+                        <div style="font-size:0.78rem;color:var(--cyan);font-weight:700;">${esc(p.name)}</div>
+                        <div style="font-size:0.98rem;font-weight:800;">${esc(pub.answers[p.uid] || t('لم يرسل إجابة', 'No answer'))}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${isHost ? `<button id="hostGoVoteBtn" class="btn-primary amber" style="margin-top:10px;" type="button">🗳️ ${t('الانتقال للتصويت', 'Go to Voting')}</button>` : `<p class="sec-sub" style="text-align:center;margin:8px 0 0;">${t('بانتظار المضيف لبدء التصويت', 'Waiting for host to start voting')}</p>`}
+            </section>
+          `;
+        } else if (pub.phase === 'VOTING') {
+          const myVote = pub.votes[state.myUid] || state.online.localVoteTarget;
+          const votesCount = Object.keys(pub.votes).length;
+          bodyHtml = `
+            <section class="glass-card accent-amber">
+              <div class="row-gap" style="justify-content:space-between;margin-bottom:8px;">
+                <div class="sec-title" style="margin:0;">🗳️ ${t('التصويت السري', 'Secret Voting')}</div>
+                <span class="pill-btn cyan">${votesCount}/${pub.players.length}</span>
+              </div>
+              <p class="sec-sub">${t('من برأيك الشخص اللي «برا السالفة»؟', 'Who do you think is the Outsider?')}</p>
+              ${pub.players.filter(p => p.uid !== state.myUid).map(p => `
+                <button class="player-row ${myVote === p.uid ? 'me' : ''} online-vote-btn" data-uid="${p.uid}" style="width:100%;text-align:start;" type="button">
+                  <div class="row-gap">
+                    <div class="avatar-dot" style="background:${p.color};">${esc(p.name.charAt(0))}</div>
+                    <span style="font-weight:800;">${esc(p.name)}</span>
+                  </div>
+                  <span>${myVote === p.uid ? '✅' : '👈'}</span>
+                </button>
+              `).join('')}
+              ${isHost ? `<button id="hostFinishVotesBtn" class="btn-primary amber" style="margin-top:10px;" type="button">⚡ ${t('كشف النتائج الآن', 'Reveal Results Now')}</button>` : ''}
+            </section>
+          `;
+        } else if (pub.phase === 'REVEAL_OUTSIDER') {
+          const outsiders = pub.players.filter(p => pub.revealedOutsiderUids.includes(p.uid));
+          const caught = pub.revealedOutsiderUids.includes(pub.topVotedUid);
+          bodyHtml = `
+            <section class="glass-card accent-rose" style="text-align:center;">
+              <div style="font-size:2.5rem;margin-bottom:6px;">${caught ? '🎯' : '😈'}</div>
+              <h2 style="font-weight:900;color:${caught ? 'var(--teal)' : 'var(--rose)'};margin-bottom:6px;">
+                ${caught ? t('انكشف اللي برا السالفة!', 'Outsider Caught!') : t('نجح بالتمويه وهرب!', 'Outsider Escaped!')}
+              </h2>
+              <p class="sec-sub" style="color:var(--text-soft);">
+                ${t('المخادع كان:', 'The Outsider was:')} <strong style="color:var(--rose);">${esc(outsiders.map(o => o.name).join(' ، '))}</strong>
+                <br/>${t('والسالفة السرية كانت:', 'Secret word:')} <strong style="color:var(--cyan);">${esc(pub.revealedWord)}</strong>
+              </p>
+              ${isHost ? `<button id="hostGoGuessBtn" class="btn-primary" type="button">🔮 ${t('فرصة التخمين للي برا السالفة', 'Outsider Guess Chance')}</button>` : ''}
+            </section>
+          `;
+        } else if (pub.phase === 'OUTSIDER_GUESS') {
+          const isOut = mySec ? mySec.isOutsider : false;
+          const opts = (mySec && mySec.candidateWords && mySec.candidateWords.length) ? mySec.candidateWords : [];
+          bodyHtml = `
+            <section class="glass-card accent-violet">
+              <div class="sec-title">🔮 ${t('تخمين الكلمة السرية (+100 نقطة)', 'Outsider Final Guess (+100 pts)')}</div>
+              ${isOut ? `
+                <p class="sec-sub">${t('أنت برا السالفة! اختر الكلمة الصحيحة التي كان يتحدث عنها الجميع:', 'Pick the real secret word they were talking about:')}</p>
+                <div class="grid-2">
+                  ${opts.map(w => `<button class="btn-secondary cyan online-guess-btn" data-word="${esc(w)}" type="button">${esc(w)}</button>`).join('')}
+                </div>
+              ` : `
+                <p class="sec-sub" style="text-align:center;margin:16px 0;">⏳ ${t('ننتظر اللي برا السالفة يختار تخمينه النهائي...', 'Waiting for the outsider to pick their guess...')}</p>
+                ${isHost ? `<button id="hostSkipGuessBtn" class="btn-secondary amber" type="button">${t('تخطي وإظهار النقاط', 'Skip to Scores')}</button>` : ''}
+              `}
+            </section>
+          `;
+        } else if (pub.phase === 'ROUND_SUMMARY' || pub.phase === 'MATCH_OVER') {
+          const sorted = [...pub.players].sort((a, b) => b.score - a.score);
+          bodyHtml = `
+            <section class="glass-card accent-teal">
+              <div class="sec-title">🏆 ${pub.phase === 'MATCH_OVER' ? t('نتائج المباراة النهائية', 'Final Leaderboard') : t('نتائج الجولة', 'Round Scoreboard')}</div>
+              <p class="sec-sub">${t('الكلمة كانت:', 'Word was:')} <strong style="color:var(--cyan);">${esc(pub.revealedWord)}</strong> ${pub.outsiderGuess ? `• ${t('تخمين المخادع:', 'Guess:')} <strong>${esc(pub.outsiderGuess)}</strong>` : ''}</p>
+              ${sorted.map((p, idx) => `
+                <div class="player-row ${idx === 0 ? 'me' : ''}">
+                  <div class="row-gap">
+                    <span style="font-size:1.2rem;">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '⭐'}</span>
+                    <div>
+                      <div style="font-weight:800;">${esc(p.name)}</div>
+                      <div style="font-size:0.75rem;color:var(--teal);">${p.lastDelta ? `+${p.lastDelta} ${t('هذه الجولة', 'this round')}` : ''}</div>
+                    </div>
+                  </div>
+                  <strong style="color:var(--cyan);font-size:1.05rem;">${p.score}</strong>
+                </div>
+              `).join('')}
+              ${isHost ? `
+                <div class="grid-2" style="margin-top:12px;">
+                  ${pub.phase === 'ROUND_SUMMARY' ? `<button id="hostNextRoundBtn" class="btn-primary teal" type="button">▶ ${t('الجولة التالية', 'Next Round')}</button>` : `<button id="hostPlayAgainBtn" class="btn-primary teal" type="button">🔄 ${t('لعب جديد', 'Play Again')}</button>`}
+                  <button id="hostBackLobbyBtn" class="btn-secondary" type="button">🏠 ${t('اللوبي', 'Lobby')}</button>
+                </div>
+              ` : ''}
+            </section>
+          `;
+        }
+
+        // Live Chat Panel (Always present in room)
+        const chatHtml = `
+          <section class="glass-card">
+            <div class="row-gap" style="justify-content:space-between;margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">💬 ${t('دردشة الغرفة المباشرة', 'Live Room Chat')}</strong>
+              <button id="toggleChatBtn" class="pill-btn" type="button">${state.online.showChat ? t('إخفاء', 'Hide') : t('إظهار', 'Show')}</button>
+            </div>
+            ${state.online.showChat ? `
+              <div id="roomChatBox" class="chat-box">
+                ${(pub.chat || []).map(m => `<div class="chat-msg"><strong>${esc(m.name)}:</strong> ${esc(m.text)}</div>`).join('')}
+              </div>
+              <div class="row-gap">
+                <input id="chatMsgInput" class="glass-input" maxlength="120" value="${esc(state.online.chatDraft)}" placeholder="${t('اكتب رسالة للأصدقاء...', 'Type message...')}" />
+                <button id="sendChatBtn" class="btn-primary" style="width:auto;min-width:74px;" type="button">📤</button>
+              </div>
+            ` : ''}
+          </section>
+        `;
+
+        return headerBar + bodyHtml + chatHtml;
+      }
+
+      function wireOnlineRoomEvents() {
+        document.getElementById('cancelJoinRoomBtn')?.addEventListener('click', leaveOnlineRoom);
+        document.getElementById('leaveOnlineBtn')?.addEventListener('click', leaveOnlineRoom);
+
+        const pub = state.online.publicState;
+        if (!pub) return;
+
+        // Render inline QR in lobby
+        const inlineQr = document.getElementById('inlineLobbyQr');
+        if (inlineQr) renderQrSvgInto(inlineQr, inviteUrlFor(pub.roomCode));
+
+        document.getElementById('openRoomQrBtn')?.addEventListener('click', () => {
+          document.getElementById('qrShowModal').classList.add('open');
+          document.getElementById('qrShowCodeText').textContent = pub.roomCode;
+          document.getElementById('qrShowTitle').textContent = t('باركود الدعوة للغرفة', 'Room Invite QR');
+          document.getElementById('qrShowHint').textContent = t('يمسح أصحابك هذا الباركود بكاميرا الجوال أو من داخل الموقع للدخول فوراً على تلفوناتهم', 'Friends scan this QR with their phone camera to join immediately');
+          renderQrSvgInto(document.getElementById('qrShowTarget'), inviteUrlFor(pub.roomCode));
+        });
+
+        document.getElementById('copyCodeBtn')?.addEventListener('click', () => {
+          navigator.clipboard?.writeText(pub.roomCode);
+          showToast(t(`تم نسخ الكود: ${pub.roomCode}`, `Copied code: ${pub.roomCode}`));
+        });
+
+        document.getElementById('shareRoomBtn')?.addEventListener('click', async () => {
+          const url = inviteUrlFor(pub.roomCode);
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: 'برا السالفة', text: t(`انضم لغرفتي في لعبة برا السالفة: ${pub.roomCode}`, `Join my Barra Al-Salfah room: ${pub.roomCode}`), url });
+              return;
+            } catch (_) {}
+          }
+          navigator.clipboard?.writeText(url);
+          showToast(t('تم نسخ رابط الدعوة المباشر!', 'Invite link copied!'));
+        });
+
+        document.querySelectorAll('.kick-player-btn').forEach(btn => {
+          btn.addEventListener('click', () => sendAction({ type: 'KICK', uid: btn.dataset.uid }));
+        });
+
+        document.querySelectorAll('.host-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pub.mode = btn.dataset.mode;
+            publishHostState();
+            render();
+          });
+        });
+        document.getElementById('hostRoundsMinus')?.addEventListener('click', () => {
+          pub.roundsTotal = Math.max(1, pub.roundsTotal - 1);
+          publishHostState(); render();
+        });
+        document.getElementById('hostRoundsPlus')?.addEventListener('click', () => {
+          pub.roundsTotal = Math.min(10, pub.roundsTotal + 1);
+          publishHostState(); render();
+        });
+        document.querySelectorAll('.host-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.cat;
+            if (pub.selectedCatIds.includes(id)) {
+              if (pub.selectedCatIds.length > 1) pub.selectedCatIds = pub.selectedCatIds.filter(x => x !== id);
+            } else pub.selectedCatIds.push(id);
+            publishHostState(); render();
+          });
+        });
+        document.getElementById('hostStartGameBtn')?.addEventListener('click', () => startOnlineRound(false));
+
+        // Role reveal
+        document.getElementById('secretRoleCard')?.addEventListener('click', () => {
+          playSound('reveal');
+          vibrate(20);
+          state.online.revealedCard = !state.online.revealedCard;
+          render();
+        });
+        document.getElementById('toggleReadyBtn')?.addEventListener('click', () => {
+          const me = pub.players.find(p => p.uid === state.myUid);
+          playSound('tap');
+          sendAction({ type: 'SET_READY', uid: state.myUid, ready: !(me?.ready) });
+        });
+        document.getElementById('hostForceStartPhaseBtn')?.addEventListener('click', advanceFromRoleReveal);
+
+        // Classic
+        document.getElementById('nextQuestionBtn')?.addEventListener('click', () => sendAction({ type: 'NEXT_QUESTION' }));
+        document.getElementById('hostGoVoteBtn')?.addEventListener('click', () => {
+          pub.phase = 'VOTING';
+          pub.votes = {};
+          publishHostState();
+          render();
+        });
+
+        // Answers
+        document.getElementById('onlineAnswerInput')?.addEventListener('input', e => { state.online.myAnswerDraft = e.target.value; });
+        document.getElementById('submitOnlineAnswerBtn')?.addEventListener('click', () => {
+          const txt = (document.getElementById('onlineAnswerInput')?.value || '').trim();
+          if (!txt) { showToast(t('اكتب إجابتك أولاً', 'Enter your answer first')); return; }
+          playSound('tap');
+          sendAction({ type: 'SUBMIT_ANSWER', uid: state.myUid, text: txt });
+        });
+        document.getElementById('hostForceReviewBtn')?.addEventListener('click', () => {
+          pub.phase = 'BOARD_REVIEW';
+          publishHostState(); render();
+        });
+
+        // Drawing
+        if (pub.mode === 'DRAWING' && (pub.phase === 'IN_GAME' || pub.phase === 'BOARD_REVIEW')) {
+          redrawOnlineCanvas();
+        }
+        document.querySelectorAll('.color-swatch').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.online.drawColor = btn.dataset.color;
+            render();
+            redrawOnlineCanvas();
+          });
+        });
+        document.getElementById('onlineUndoStrokeBtn')?.addEventListener('click', () => sendAction({ type: 'UNDO_STROKE', uid: state.myUid }));
+        document.getElementById('onlineFinishDrawTurnBtn')?.addEventListener('click', () => sendAction({ type: 'NEXT_DRAW_TURN', uid: state.myUid }));
+        document.getElementById('hostNextDrawBtn')?.addEventListener('click', () => advanceDrawingTurn());
+
+        // Voting
+        document.querySelectorAll('.online-vote-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playSound('tap');
+            vibrate(15);
+            state.online.localVoteTarget = btn.dataset.uid;
+            sendAction({ type: 'SUBMIT_VOTE', uid: state.myUid, targetUid: btn.dataset.uid });
+            render();
+          });
+        });
+        document.getElementById('hostFinishVotesBtn')?.addEventListener('click', finishOnlineVoting);
+
+        // Reveal -> Guess -> Summary
+        document.getElementById('hostGoGuessBtn')?.addEventListener('click', () => {
+          pub.phase = 'OUTSIDER_GUESS';
+          publishHostState(); render();
+        });
+        document.querySelectorAll('.online-guess-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playSound('win');
+            sendAction({ type: 'SUBMIT_GUESS', uid: state.myUid, word: btn.dataset.word });
+          });
+        });
+        document.getElementById('hostSkipGuessBtn')?.addEventListener('click', () => finalizeOnlineRoundWithGuess(''));
+        document.getElementById('hostNextRoundBtn')?.addEventListener('click', () => startOnlineRound(true));
+        document.getElementById('hostPlayAgainBtn')?.addEventListener('click', () => {
+          pub.players.forEach(p => { p.score = 0; p.lastDelta = 0; });
+          startOnlineRound(false);
+        });
+        document.getElementById('hostBackLobbyBtn')?.addEventListener('click', () => {
+          pub.phase = 'LOBBY';
+          publishHostState(); render();
+        });
+
+        // Chat
+        document.getElementById('toggleChatBtn')?.addEventListener('click', () => {
+          state.online.showChat = !state.online.showChat; render();
+        });
+        document.getElementById('chatMsgInput')?.addEventListener('input', e => { state.online.chatDraft = e.target.value; });
+        const submitChat = () => {
+          const inp = document.getElementById('chatMsgInput');
+          const txt = (inp?.value || '').trim();
+          if (!txt) return;
+          state.online.chatDraft = '';
+          sendAction({ type: 'CHAT', uid: state.myUid, name: getEffectiveName(), text: txt });
+        };
+        document.getElementById('sendChatBtn')?.addEventListener('click', submitChat);
+        document.getElementById('chatMsgInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') submitChat(); });
+        const chatBox = document.getElementById('roomChatBox');
+        if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      // ------------------------------------------------------------
+      // LOCAL PASS & PLAY VIEW
+      // ------------------------------------------------------------
+      function renderLocalGameView() {
+        const lg = state.localGame;
+        const cat = getCategoryById(lg.catId);
+        const players = state.localPlayers;
+        const topBar = `
+          <div class="row-gap" style="justify-content:space-between;margin-bottom:12px;">
+            <span class="pill-btn teal">${cat.icon} ${esc(isEn() ? cat.titleEn : cat.titleAr)}</span>
+            <button id="exitLocalBtn" class="pill-btn rose" type="button">${t('إنهاء اللعبة', 'Exit Game')}</button>
+          </div>
+        `;
+
+        if (lg.phase === 'ROLE_REVEAL') {
+          const p = players[lg.revealIndex];
+          const isOut = lg.outsiderIds.includes(p.id);
+          return topBar + `
+            <section class="glass-card accent-cyan" style="text-align:center;">
+              <p class="sec-sub">${t('مرّر الجوال إلى:', 'Pass phone to:')}</p>
+              <h2 style="font-size:1.7rem;font-weight:900;color:${p.color};margin-bottom:12px;">${esc(p.name)}</h2>
+              <div id="localSecretCard" class="secret-reveal-card ${lg.cardOpen ? (isOut ? 'revealed-outsider' : 'revealed-insider') : ''}">
+                ${!lg.cardOpen ? `
+                  <div style="font-size:2.4rem;margin-bottom:8px;">🙈</div>
+                  <h3>${t('اضغط هنا لرؤية دورك', 'Tap to Reveal')}</h3>
+                ` : (isOut ? `
+                  <div style="font-size:2.4rem;margin-bottom:8px;">🕵️‍♂️</div>
+                  <h2 style="color:var(--rose);">${t('أنت برا السالفة!', 'You Are Outside!')}</h2>
+                ` : `
+                  <div style="font-size:2rem;">🔐</div>
+                  <h2 style="font-size:2rem;color:#fff;">${esc(lg.secretWord)}</h2>
+                `)}
+              </div>
+              <button id="localNextRevealBtn" class="btn-primary teal" style="margin-top:14px;" type="button">
+                ${lg.revealIndex + 1 < players.length ? t('اللاعب التالي ⬅', 'Next Player ➡') : t('ابدأ اللعب! ▶', 'Start Playing! ▶')}
+              </button>
+            </section>
+          `;
+        }
+
+        if (lg.phase === 'CLASSIC') {
+          const qArr = isEn() ? cat.qEn : cat.qAr;
+          return topBar + `
+            <section class="glass-card accent-cyan" style="text-align:center;">
+              <span id="localTimerBadge" class="pill-btn amber" style="margin-bottom:12px;">⏱ ${formatSec(lg.timerLeft)}</span>
+              <h3 style="margin-bottom:8px;">💬 ${t('وقت الأسئلة والنقاش!', 'Question Time!')}</h3>
+              <div class="glass-card" style="background:rgba(56,189,248,0.12);">
+                <div style="font-weight:800;font-size:1.05rem;">${esc(qArr[lg.qIdx % qArr.length])}</div>
+              </div>
+              <div class="grid-2">
+                <button id="localNextQBtn" class="btn-secondary cyan" type="button">🔄 ${t('سؤال آخر', 'Next Q')}</button>
+                <button id="localGoVoteBtn" class="btn-primary amber" type="button">🗳️ ${t('التصويت', 'Vote')}</button>
+              </div>
+            </section>
+          `;
+        }
+
+        if (lg.phase === 'ANSWERS_INPUT') {
+          const p = players[lg.answerIndex];
+          const isOut = lg.outsiderIds.includes(p.id);
+          const prompt = isOut ? (isEn() ? cat.outPromptEn : cat.outPromptAr) : (isEn() ? cat.inPromptEn : cat.inPromptAr);
+          return topBar + `
+            <section class="glass-card accent-violet">
+              <div class="sec-title">📝 ${t('إجابة', 'Answer')}: ${esc(p.name)}</div>
+              <p class="sec-sub">${esc(prompt)}</p>
+              <input id="localAnswerInput" class="glass-input" maxlength="100" placeholder="${t('اكتب إجابتك سراً...', 'Type secret answer...')}" style="margin-bottom:12px;" />
+              <button id="localSaveAnswerBtn" class="btn-primary" type="button">${t('حفظ وتمرير الجوال', 'Save & Pass')}</button>
+            </section>
+          `;
+        }
+
+        if (lg.phase === 'BOARD_REVIEW') {
+          return topBar + `
+            <section class="glass-card accent-violet">
+              <div class="sec-title">🧐 ${t('مراجعة الأدلة', 'Review Clues')}</div>
+              ${lg.mode === 'DRAWING' ? `<div class="canvas-wrap" style="margin-bottom:12px;"><canvas id="localDrawCanvas"></canvas></div>` : ''}
+              ${lg.mode === 'ANSWERS' ? players.map(p => `<div class="player-row"><strong>${esc(p.name)}</strong><span>${esc(lg.answers[p.id] || '-')}</span></div>`).join('') : ''}
+              <button id="localGoVoteBtn" class="btn-primary amber" style="margin-top:10px;" type="button">🗳️ ${t('التصويت الآن', 'Vote Now')}</button>
+            </section>
+          `;
+        }
+
+        if (lg.phase === 'DRAWING') {
+          const p = players[lg.drawTurn];
+          return topBar + `
+            <section class="glass-card accent-teal">
+              <div class="row-gap" style="justify-content:space-between;margin-bottom:8px;">
+                <span class="pill-btn teal">🎨 ${esc(p.name)}</span>
+                <span id="localTimerBadge" class="pill-btn amber">⏱ ${formatSec(lg.timerLeft)}</span>
+              </div>
+              <div class="canvas-wrap"><canvas id="localDrawCanvas"></canvas></div>
+              <button id="localNextDrawBtn" class="btn-primary teal" style="margin-top:12px;" type="button">
+                ${lg.drawTurn + 1 < players.length ? t('الرسام التالي', 'Next Drawer') : t('عرض اللوحة النهائية', 'Show Final Sketch')}
+              </button>
+            </section>
+          `;
+        }
+
+        if (lg.phase === 'VOTING') {
+          const voter = players[lg.voteIndex];
+          return topBar + `
+            <section class="glass-card accent-amber">
+              <div class="sec-title">🗳️ ${t('دور تصويت:', 'Vote for:')} ${esc(voter.name)}</div>
+              ${players.filter(p => p.id !== voter.id).map(p => `
+                <button class="player-row local-vote-pick" data-pid="${p.id}" style="width:100%;" type="button">
+                  <strong>${esc(p.name)}</strong><span>👈</span>
+                </button>
+              `).join('')}
+            </section>
+          `;
+        }
+
+        if (lg.phase === 'REVEAL') {
+          const outs = players.filter(p => lg.outsiderIds.includes(p.id));
+          return topBar + `
+            <section class="glass-card accent-rose" style="text-align:center;">
+              <h2 style="color:var(--rose);margin-bottom:8px;">🕵️‍♂️ ${t('اللي برا السالفة:', 'Outsider:')} ${esc(outs.map(o => o.name).join(' ، '))}</h2>
+              <p class="sec-sub">${t('الكلمة كانت:', 'Word was:')} <strong style="color:var(--cyan);">${esc(lg.secretWord)}</strong></p>
+              <button id="localPlayAgainBtn" class="btn-primary teal" type="button">🔄 ${t('جولة جديدة', 'New Round')}</button>
+            </section>
+          `;
+        }
+        return topBar;
+      }
+
+      function wireLocalGameEvents() {
+        clearInterval(localTimerInt);
+        const lg = state.localGame;
+        document.getElementById('exitLocalBtn')?.addEventListener('click', () => {
+          clearInterval(localTimerInt);
+          lg.active = false;
+          render();
+        });
+        document.getElementById('localSecretCard')?.addEventListener('click', () => {
+          playSound('reveal'); lg.cardOpen = !lg.cardOpen; render();
+        });
+        document.getElementById('localNextRevealBtn')?.addEventListener('click', () => {
+          playSound('tap');
+          lg.cardOpen = false;
+          if (lg.revealIndex + 1 < state.localPlayers.length) lg.revealIndex++;
+          else {
+            if (lg.mode === 'CLASSIC') lg.phase = 'CLASSIC';
+            else if (lg.mode === 'ANSWERS') lg.phase = 'ANSWERS_INPUT';
+            else lg.phase = 'DRAWING';
+          }
+          render();
+        });
+        if (lg.phase === 'CLASSIC') {
+          startLocalTimer();
+          document.getElementById('localNextQBtn')?.addEventListener('click', () => { lg.qIdx++; render(); });
+        }
+        document.getElementById('localGoVoteBtn')?.addEventListener('click', () => { lg.phase = 'VOTING'; lg.voteIndex = 0; render(); });
+        document.getElementById('localSaveAnswerBtn')?.addEventListener('click', () => {
+          const val = (document.getElementById('localAnswerInput')?.value || '').trim() || '-';
+          lg.answers[state.localPlayers[lg.answerIndex].id] = val;
+          if (lg.answerIndex + 1 < state.localPlayers.length) lg.answerIndex++;
+          else lg.phase = 'BOARD_REVIEW';
+          render();
+        });
+        if (lg.phase === 'DRAWING' || (lg.phase === 'BOARD_REVIEW' && lg.mode === 'DRAWING')) {
+          const c = document.getElementById('localDrawCanvas');
+          drawStrokesOnCanvas(c, lg.strokes);
+          bindCanvasEvents(c, () => lg.phase === 'DRAWING', st => { lg.strokes.push(st); });
+          if (lg.phase === 'DRAWING') {
+            startLocalTimer(() => {
+              if (lg.drawTurn + 1 < state.localPlayers.length) {
+                lg.drawTurn++; lg.timerLeft = state.settings.drawingSeconds; render();
+              } else { lg.phase = 'BOARD_REVIEW'; render(); }
+            });
+          }
+          document.getElementById('localNextDrawBtn')?.addEventListener('click', () => {
+            if (lg.drawTurn + 1 < state.localPlayers.length) {
+              lg.drawTurn++; lg.timerLeft = state.settings.drawingSeconds;
+            } else lg.phase = 'BOARD_REVIEW';
+            render();
+          });
+        }
+        document.querySelectorAll('.local-vote-pick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            lg.votes[state.localPlayers[lg.voteIndex].id] = btn.dataset.pid;
+            if (lg.voteIndex + 1 < state.localPlayers.length) lg.voteIndex++;
+            else {
+              const counts = {};
+              Object.values(lg.votes).forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+              let top = ''; let max = -1;
+              Object.entries(counts).forEach(([k, v]) => { if (v > max) { max = v; top = k; } });
+              const outSet = new Set(lg.outsiderIds);
+              state.localPlayers.forEach(p => {
+                if (outSet.has(p.id)) { if (!outSet.has(top)) p.score += 100; }
+                else if (outSet.has(lg.votes[p.id])) p.score += 100;
+              });
+              persist();
+              lg.phase = 'REVEAL';
+              playSound('win');
+            }
+            render();
+          });
+        });
+        document.getElementById('localPlayAgainBtn')?.addEventListener('click', startLocalPassPlay);
+      }
+
+      // ------------------------------------------------------------
+      // PACKS VIEW
+      // ------------------------------------------------------------
+      function renderPacksView() {
+        const cats = allCategories();
+        return `
+          <section class="glass-card accent-cyan">
+            <div class="row-gap" style="justify-content:space-between;">
+              <div>
+                <div class="sec-title">🧩 ${t('الأقسام والحزم', 'Word Packs')} (${cats.length})</div>
+                <p class="sec-sub" style="margin:0;">${t('جميع الباقات مجانية بالكامل — يمكنك تصفح الكلمات أو إضافة حزمة من إبداعك', 'All packs unlocked free — browse words or create custom packs')}</p>
+              </div>
+              <button id="openCustomPackBtn" class="pill-btn teal" type="button">+ ${t('حزمة جديدة', 'New Pack')}</button>
+            </div>
+          </section>
+          ${cats.map(c => {
+            const words = isEn() ? c.wordsEn : c.wordsAr;
+            const selected = state.settings.selectedCatIds.includes(c.id);
+            return `
+              <article class="glass-card" style="border-color:${selected ? c.color : 'rgba(255,255,255,0.14)'};">
+                <div class="row-gap" style="justify-content:space-between;margin-bottom:6px;">
+                  <div class="sec-title" style="margin:0;"><span>${c.icon}</span><span>${esc(isEn() ? c.titleEn : c.titleAr)}</span></div>
+                  <div class="row-gap">
+                    ${c.isCustom ? `<button class="pill-btn rose delete-cp-btn" data-id="${c.id}" type="button">🗑️</button>` : ''}
+                    <button class="pill-btn ${selected ? 'cyan' : ''} toggle-pack-btn" data-id="${c.id}" type="button">${selected ? '✓ ' + t('مختار', 'Active') : t('تفعيل', 'Select')}</button>
+                  </div>
+                </div>
+                <p class="sec-sub" style="margin-bottom:8px;">${esc(isEn() ? c.descEn : c.descAr)}</p>
+                <div style="font-size:0.78rem;color:var(--text-soft);line-height:1.6;">
+                  ${words.slice(0, 10).map(w => `<span style="display:inline-block;padding:2px 8px;margin:2px;border-radius:999px;background:rgba(255,255,255,0.06);">${esc(w)}</span>`).join('')}
+                  <span style="color:var(--cyan);font-weight:700;">+${Math.max(0, words.length - 10)}</span>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        `;
+      }
+
+      function wirePacksEvents() {
+        document.getElementById('openCustomPackBtn')?.addEventListener('click', () => {
+          document.getElementById('customPackModal').classList.add('open');
+        });
+        document.querySelectorAll('.toggle-pack-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playSound('tap');
+            const id = btn.dataset.id;
+            const list = state.settings.selectedCatIds;
+            if (list.includes(id)) {
+              if (list.length > 1) state.settings.selectedCatIds = list.filter(x => x !== id);
+            } else list.push(id);
+            persist(); render();
+          });
+        });
+        document.querySelectorAll('.delete-cp-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.customPacks = state.customPacks.filter(c => c.id !== btn.dataset.id);
+            state.settings.selectedCatIds = state.settings.selectedCatIds.filter(id => id !== btn.dataset.id);
+            if (!state.settings.selectedCatIds.length) state.settings.selectedCatIds = ['objects'];
+            persist(); render();
+          });
+        });
+      }
+
+      // ------------------------------------------------------------
+      // RULES VIEW (All 5 Rules + Tip)
+      // ------------------------------------------------------------
+      function renderRulesView() {
+        const rules = [
+          {
+            icon: '💬', color: '#38bdf8',
+            title: t('1. النمط الكلاسيكي (الأسئلة والتحجير)', '1. Classic Mode (Questions & Bluffing)'),
+            body: t('كل اللاعبين يعرفون الكلمة السرية إلا شخصاً واحداً (أو أكثر) يكون «برا السالفة». اسألوا بعض أسئلة غير مباشرة بحيث تثبتون أنكم فاهمين بدون ما تفضحون الكلمة، ثم صوّتوا على المشتبه به!', 'All players know the secret word except one (or more) outsider. Ask clever indirect questions to prove you know it without exposing it, then vote!')
+          },
+          {
+            icon: '📝', color: '#a855f7',
+            title: t('2. نمط الأجوبة السرية', '2. Secret Answers Mode'),
+            body: t('يجاوب كل لاعب سراً على جواله عن سؤال يخص السالفة، بينما يحصل اللي برا السالفة على سؤال تمويهي عام! بعدها تنعرض كل الإجابات أمام الجميع لتبدأ الشكوك والضحك.', 'Each player secretly answers a question about the word, while the outsider receives a tricky decoy question! Everyone\'s answers reveal together.')
+          },
+          {
+            icon: '🎨', color: '#2dd4bf',
+            title: t('3. نمط الرسم الجماعي', '3. Group Drawing Mode'),
+            body: t('يرسم كل لاعب بدوره جزءاً صغيراً من السالفة على نفس اللوحة المشتركة مباشرة بين جوالاتكم. اللي برا السالفة يرسم على عماها ويحاول يكمل الرسمة بدون ما ينكشف!', 'Players take turns drawing part of the word on one shared synced canvas. The outsider draws blindly trying not to get caught!')
+          },
+          {
+            icon: '🏆', color: '#fbbf24',
+            title: t('4. حساب النقاط', '4. Scoring System'),
+            body: t('• داخل السالفة: +100 نقطة إذا صوّت للمخادع الصحيح. • برا السالفة: +100 نقطة إذا نجحت بالتمويه ولم تحصل على أعلى أصوات، و+100 نقطة إضافية إذا خمّنت الكلمة السرية!', '• Insiders: +100 pts when voting for the true outsider. • Outsider: +100 pts if you escape top votes + 100 bonus pts for guessing the secret word!')
+          },
+          {
+            icon: '⚡', color: '#fb7185',
+            title: t('5. وضع الفوضى (Chaos Mode)', '5. Chaos Mode'),
+            body: t('يمكنك تفعيله من الإعدادات! يضيف احتمالية مفاجئة أن يكون كل اللاعبين «برا السالفة» في نفس الجولة لتشتعل الجلسة بالشكوك والضحك.', 'Enable in Settings! Gives a surprise chance that EVERY player in the round is outside the secret word.')
+          },
+          {
+            icon: '💡', color: '#22c55e',
+            title: t('نصيحة للمحترفين', 'Pro Bluffing Tip'),
+            body: t('إذا كنت برا السالفة: لا تسأل أسئلة عامة جداً مثل «هل هو حلو؟» بل استغل إجابات اللي قبلك وابنِ عليها إجابتك بثقة!', 'If you\'re the outsider, avoid overly vague questions and build naturally on what previous players said!')
+          }
+        ];
+        return `
+          <section class="glass-card accent-cyan">
+            <div class="sec-title">📖 ${t('قوانين اللعبة وطريقة الفوز', 'Game Rules & How to Win')}</div>
+            <p class="sec-sub" style="margin:0;">${t('كل ما تحتاجه لتكون محترفاً في التمويه وكشف الكذابين', 'Everything you need to master bluffing and spot the outsider')}</p>
+          </section>
+          ${rules.map(r => `
+            <article class="glass-card" style="border-color:${r.color}55;">
+              <div class="sec-title" style="color:${r.color};">${r.icon} ${r.title}</div>
+              <p style="font-size:0.9rem;color:var(--text-soft);line-height:1.65;">${r.body}</p>
+            </article>
+          `).join('')}
+        `;
+      }
+
+      // ------------------------------------------------------------
+      // SETTINGS VIEW (Transparency + Gameplay + APK + Contact)
+      // ------------------------------------------------------------
+      function renderSettingsView() {
+        const s = state.settings;
+        const opacityPct = Math.round(s.glassOpacity * 100);
+        const blurPct = Math.round((s.glassBlur / 30) * 100);
+        return `
+          <section class="glass-card accent-cyan">
+            <div class="row-gap" style="justify-content:space-between;margin-bottom:10px;">
+              <div>
+                <div class="sec-title">✨ ${t('تطبيق الأندرويد ومزايا VIP', 'Android App & VIP')}</div>
+                <div style="font-size:0.84rem;color:var(--teal);">v1.2.4 • ${t('متاح أيضاً للأندرويد', 'Also available for Android')}</div>
+              </div>
+              <a class="pill-btn cyan" href="https://k9rde.github.io/Play/barra-alsalfah.apk" download="barra-alsalfah.apk">⬇ APK</a>
+            </div>
+            <button id="settingsVipBtn" class="btn-secondary amber" type="button">🎁 ${t('مزايا VIP مجاناً', 'Free VIP Gift')}</button>
+          </section>
+
+          <section class="glass-card accent-violet">
+            <div class="sec-title">🪟 ${t('مظهر Liquid Glass واللغة', 'Liquid Glass & Language')}</div>
+            <div class="row-gap" style="justify-content:space-between;margin-top:8px;">
+              <span style="font-size:0.88rem;font-weight:700;">${t('شفافية البطاقات الزجاجية', 'Glass Card Opacity')}</span>
+              <strong style="color:var(--cyan);">${opacityPct}%</strong>
+            </div>
+            <input id="opacitySlider" class="glass-slider" type="range" min="10" max="95" value="${opacityPct}" />
+            <div class="row-wrap" style="margin-bottom:14px;">
+              <button class="chip-pick ${s.glassOpacity < 0.35 ? 'active' : ''} opacity-preset" data-val="0.22" type="button">${t('شفاف كريستالي', 'Crystal')}</button>
+              <button class="chip-pick ${s.glassOpacity >= 0.35 && s.glassOpacity <= 0.7 ? 'active' : ''} opacity-preset" data-val="0.56" type="button">${t('زجاجي متوازن', 'Balanced')}</button>
+              <button class="chip-pick ${s.glassOpacity > 0.7 ? 'active' : ''} opacity-preset" data-val="0.85" type="button">${t('زجاجي عميق', 'Deep Frost')}</button>
+            </div>
+
+            <div class="row-gap" style="justify-content:space-between;">
+              <span style="font-size:0.88rem;font-weight:700;">${t('شدة الضبابية الخلفية', 'Backdrop Blur')}</span>
+              <strong style="color:var(--teal);">${blurPct}%</strong>
+            </div>
+            <input id="blurSlider" class="glass-slider" type="range" min="0" max="30" value="${Math.round(s.glassBlur)}" />
+
+            <div class="switch-row">
+              <div><strong>${t('حركة فائقة السلاسة 120Hz', 'Smooth 120Hz Motion')}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${t('مؤثرات GPU سلسة على الشاشات السريعة', 'Hardware accelerated transitions')}</div></div>
+              <button id="swSmooth" class="switch-toggle ${s.smooth120Hz ? 'on' : ''}" type="button" aria-label="120Hz"></button>
+            </div>
+            <div class="switch-row">
+              <div><strong>${t('الواجهة الإنجليزية (English)', 'English Interface')}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${t('تحويل كامل الموقع بين العربية والإنجليزية', 'Switch between Arabic & English')}</div></div>
+              <button id="swLang" class="switch-toggle ${s.lang === 'en' ? 'on' : ''}" type="button" aria-label="Language"></button>
+            </div>
+          </section>
+
+          <section class="glass-card accent-teal">
+            <div class="sec-title">🎮 ${t('تحكم قواعد اللعب', 'Gameplay Rules')}</div>
+            <div style="font-size:0.85rem;font-weight:700;margin:8px 0 6px;">${t('مؤقت النقاش (كلاسيكي)', 'Discussion Timer')}</div>
+            <div class="row-wrap" style="margin-bottom:10px;">
+              ${[60, 120, 180, 240].map(sec => `<button class="chip-pick ${s.discussionSeconds === sec ? 'active' : ''} set-disc-btn" data-sec="${sec}" type="button">${sec / 60} ${t('د', 'm')}</button>`).join('')}
+            </div>
+
+            <div style="font-size:0.85rem;font-weight:700;margin:8px 0 6px;">${t('مدة دور الرسم لكل لاعب', 'Drawing Turn Timer')}</div>
+            <div class="row-wrap" style="margin-bottom:10px;">
+              ${[10, 15, 20, 30].map(sec => `<button class="chip-pick ${s.drawingSeconds === sec ? 'active' : ''} set-draw-btn" data-sec="${sec}" type="button">${sec} ${t('ث', 's')}</button>`).join('')}
+            </div>
+
+            <div style="font-size:0.85rem;font-weight:700;margin:8px 0 6px;">${t('عدد الأشخاص «برا السالفة»', 'Number of Outsiders')}</div>
+            <div class="row-wrap" style="margin-bottom:10px;">
+              ${[[0, t('تلقائي', 'Auto')], [1, '1'], [2, '2'], [3, '3']].map(([cnt, lbl]) => `<button class="chip-pick ${s.outsiderCount === cnt ? 'active' : ''} set-out-btn" data-cnt="${cnt}" type="button">${lbl}</button>`).join('')}
+            </div>
+
+            <div class="switch-row">
+              <div><strong>${t('وضع الفوضى (Chaos Mode)', 'Chaos Mode')}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${t('احتمال مفاجئ أن يكون الجميع برا السالفة', 'Surprise chance all players are outsiders')}</div></div>
+              <button id="swChaos" class="switch-toggle ${s.chaosMode ? 'on' : ''}" type="button"></button>
+            </div>
+            <div class="switch-row">
+              <div><strong>${t('المؤثرات الصوتية', 'Sound Effects')}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${t('أصوات النقر وتنبيهات الجولات', 'Tap & round chimes')}</div></div>
+              <button id="swSound" class="switch-toggle ${s.soundEffects ? 'on' : ''}" type="button"></button>
+            </div>
+            <div class="switch-row">
+              <div><strong>${t('الاهتزاز التفاعلي (Haptics)', 'Haptic Feedback')}</strong></div>
+              <button id="swHaptics" class="switch-toggle ${s.haptics ? 'on' : ''}" type="button"></button>
+            </div>
+          </section>
+
+          <section class="glass-card accent-amber">
+            <div class="sec-title">🗂️ ${t('إدارة البيانات والنقاط', 'Data & Scores')}</div>
+            <div class="grid-2" style="margin-top:8px;">
+              <button id="resetScoresBtn" class="btn-secondary amber" type="button">🔄 ${t('تصفير النقاط', 'Reset Scores')}</button>
+              <button id="clearAllDataBtn" class="btn-secondary rose" type="button">🗑️ ${t('مسح البيانات', 'Clear Data')}</button>
+            </div>
+          </section>
+
+          <!-- Developer Contact Card (Always at VERY BOTTOM) -->
+          <section class="contact-box">
+            <div style="text-align:right;color:var(--cyan);font-weight:800;font-size:1.05rem;" dir="rtl">للتواصل مع المطور</div>
+            <div class="contact-buttons">
+              <a class="social-btn wa-btn" href="https://wa.me/9647746088000" target="_blank" rel="noopener" aria-label="WhatsApp">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#25D366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+              </a>
+              <a class="social-btn ig-btn" href="https://instagram.com/0nusn" target="_blank" rel="noopener" aria-label="Instagram">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#E1306C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                </svg>
+              </a>
+            </div>
+            <div style="text-align:center;font-size:0.76rem;color:var(--text-muted);">Instagram: @0nusn • WhatsApp: +9647746088000</div>
+          </section>
+        `;
+      }
+
+      function wireSettingsEvents() {
+        document.getElementById('settingsVipBtn')?.addEventListener('click', openVipModal);
+        document.getElementById('opacitySlider')?.addEventListener('input', e => {
+          state.settings.glassOpacity = Number(e.target.value) / 100;
+          applyThemePrefs();
+          persist();
+        });
+        document.getElementById('opacitySlider')?.addEventListener('change', () => render());
+        document.querySelectorAll('.opacity-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.settings.glassOpacity = Number(btn.dataset.val);
+            applyThemePrefs(); persist(); render();
+          });
+        });
+        document.getElementById('blurSlider')?.addEventListener('input', e => {
+          state.settings.glassBlur = Number(e.target.value);
+          applyThemePrefs();
+          persist();
+        });
+        document.getElementById('swSmooth')?.addEventListener('click', () => {
+          state.settings.smooth120Hz = !state.settings.smooth120Hz;
+          applyThemePrefs(); persist(); render();
+        });
+        document.getElementById('swLang')?.addEventListener('click', () => {
+          state.settings.lang = state.settings.lang === 'en' ? 'ar' : 'en';
+          applyThemePrefs(); persist(); render();
+        });
+        document.querySelectorAll('.set-disc-btn').forEach(btn => {
+          btn.addEventListener('click', () => { state.settings.discussionSeconds = Number(btn.dataset.sec); persist(); render(); });
+        });
+        document.querySelectorAll('.set-draw-btn').forEach(btn => {
+          btn.addEventListener('click', () => { state.settings.drawingSeconds = Number(btn.dataset.sec); persist(); render(); });
+        });
+        document.querySelectorAll('.set-out-btn').forEach(btn => {
+          btn.addEventListener('click', () => { state.settings.outsiderCount = Number(btn.dataset.cnt); persist(); render(); });
+        });
+        document.getElementById('swChaos')?.addEventListener('click', () => { state.settings.chaosMode = !state.settings.chaosMode; persist(); render(); });
+        document.getElementById('swSound')?.addEventListener('click', () => { state.settings.soundEffects = !state.settings.soundEffects; applyThemePrefs(); playSound('tap'); persist(); render(); });
+        document.getElementById('swHaptics')?.addEventListener('click', () => { state.settings.haptics = !state.settings.haptics; persist(); render(); });
+        document.getElementById('resetScoresBtn')?.addEventListener('click', () => {
+          state.localPlayers.forEach(p => { p.score = 0; });
+          persist(); showToast(t('تم تصفير جميع النقاط ✓', 'All scores reset ✓'));
+        });
+        document.getElementById('clearAllDataBtn')?.addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload();
+        });
+      }
+
+      function modeLabel(m) {
+        if (m === 'ANSWERS') return t('الأجوبة', 'Answers');
+        if (m === 'DRAWING') return t('الرسم', 'Drawing');
+        return t('كلاسيكي', 'Classic');
+      }
+
+      function openVipModal() {
+        const items = [
+          t('✔ جميع الباقات الـ 13 مفتوحة بالكامل مجاناً', '✔ All 13+ word packs unlocked free'),
+          t('✔ نمط الأجوبة السرية ونمط الرسم الجماعي', '✔ Secret Answers & Group Drawing modes'),
+          t('✔ حتى 20 لاعباً في الغرفة الأونلاين أو المحلية', '✔ Up to 20 players in online or local rooms'),
+          t('✔ إنشاء حزم كلمات مخصصة غير محدودة', '✔ Unlimited custom word packs'),
+          t('✔ تعدد الأشخاص برا السالفة ووضع الفوضى', '✔ Multiple outsiders & Chaos Mode')
+        ];
+        document.getElementById('vipTitle').textContent = t('✨ جميع مزايا VIP مجاناً بالكامل!', '✨ All VIP Perks Free Forever!');
+        document.getElementById('vipDesc').textContent = t('كل المزايا المدفوعة مفتوحة لك ولأصدقائك على المتصفح والأندرويد مجاناً:', 'All premium features unlocked free for you & your friends:');
+        document.getElementById('vipList').innerHTML = items.map(i => `<li>${i}</li>`).join('');
+        document.getElementById('vipOkBtn').textContent = t('يلا نلعب! 🎉', 'Let\'s Play! 🎉');
+        document.getElementById('vipModal').classList.add('open');
+      }
+
+      // ============================================================
+      // 9. GLOBAL EVENTS & BOOTSTRAP
+      // ============================================================
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSound('tap');
+          state.tab = btn.dataset.tab;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        playSound('tap');
+        state.settings.lang = state.settings.lang === 'en' ? 'ar' : 'en';
+        applyThemePrefs(); persist(); render();
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.settings.soundEffects = !state.settings.soundEffects;
+        applyThemePrefs(); playSound('tap'); persist();
+      });
+
+      document.getElementById('closeQrScannerBtn').addEventListener('click', stopQrScanner);
+      document.getElementById('qrManualJoinBtn').addEventListener('click', () => {
+        const val = document.getElementById('qrManualInput').value;
+        stopQrScanner();
+        joinOnlineRoom(val);
+      });
+
+      document.getElementById('closeQrShowBtn').addEventListener('click', () => document.getElementById('qrShowModal').classList.remove('open'));
+      document.getElementById('qrShowCopyBtn').addEventListener('click', () => {
+        if (!state.online.roomCode) return;
+        navigator.clipboard?.writeText(inviteUrlFor(state.online.roomCode));
+        showToast(t('تم نسخ رابط الدعوة المباشر!', 'Invite link copied!'));
+      });
+
+      document.getElementById('closeVipBtn').addEventListener('click', () => document.getElementById('vipModal').classList.remove('open'));
+      document.getElementById('vipOkBtn').addEventListener('click', () => document.getElementById('vipModal').classList.remove('open'));
+
+      document.getElementById('closeCpBtn').addEventListener('click', () => document.getElementById('customPackModal').classList.remove('open'));
+      document.getElementById('saveCpBtn').addEventListener('click', () => {
+        const title = (document.getElementById('cpNameInput').value || '').trim();
+        const rawWords = (document.getElementById('cpWordsInput').value || '').trim();
+        const words = rawWords.split(/[\n,،]+/).map(w => w.trim()).filter(Boolean);
+        if (!title || words.length < 3) {
+          showToast(t('اكتب اسماً و 3 كلمات على الأقل', 'Enter title and at least 3 words'));
+          return;
+        }
+        const id = 'custom_' + makeId(6);
+        state.customPacks.push({ id, title, words });
+        state.settings.selectedCatIds.push(id);
+        document.getElementById('cpNameInput').value = '';
+        document.getElementById('cpWordsInput').value = '';
+        document.getElementById('customPackModal').classList.remove('open');
+        persist();
+        playSound('win');
+        render();
+      });
+
+      // Handle ?room=XXXX invite link automatically
+      const urlRoom = (new URLSearchParams(window.location.search).get('room') || '').trim().toUpperCase();
+      if (/^[A-Z0-9]{4}$/.test(urlRoom)) {
+        state.joinInputCode = urlRoom;
+        if (state.nickname.trim()) {
+          state.online.inRoom = true;
+          state.online.isHost = false;
+          state.online.roomCode = urlRoom;
+        } else {
+          setTimeout(() => showToast(t(`تم فتح دعوة الغرفة ${urlRoom} — اكتب اسمك واضغط انضمام!`, `Room ${urlRoom} invite ready — enter nickname & join!`)), 400);
+        }
+      }
+
+      applyThemePrefs();
+      connectMqtt();
+      render();
+    })();
+  </script>
+</body>
+</html>
